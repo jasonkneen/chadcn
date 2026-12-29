@@ -1,0 +1,1 @@
+../../../.agents/skills/shadcn-cpp-controls/SKILL.md

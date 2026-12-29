@@ -1,0 +1,19 @@
+name: Upstream Sync Audit
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run live upstream parity audit
+        run: python3 tools/sync_upstream.py --audit
+      - name: Show upstream diff since pinned SHAs
+        run: python3 tools/sync_upstream.py --diff

@@ -1,0 +1,53 @@
+/* Brutal Linen */
+:root {
+  --border-width: 1px;
+  --border-width-thick: 1.5px;
+  --divider-width: 1px;
+  --radius: 5px;
+  --radius-sm: 3px;
+  --radius-lg: 7px;
+  --shadow-hard-xs: 1px 1px 0 var(--color-shadow);
+  --shadow-hard-sm: 2px 2px 0 var(--color-shadow);
+  --shadow-hard: 2px 2px 0 var(--color-shadow);
+  --shadow-hard-lg: 3px 3px 0 var(--color-shadow);
+  --shadow-hard-xl: 4px 4px 0 var(--color-shadow);
+  --shadow-hard-inset: inset 1px 1px 0 var(--color-shadow);
+  --shadow-hard-pressed: 0 0 0 var(--color-shadow);
+  --shadow-hard-focus: 0 0 0 2px var(--color-focus-ring), 2px 2px 0 var(--color-shadow);
+}
+
+:root[data-color-mode='light'] {
+  --color-floor: #ebe6db;
+  --color-surface: #f9f6ee;
+  --color-surface-card: #fffdf6;
+  --color-surface-soft: #eee9df;
+  --color-floor-hover: #e7e0d4;
+  --color-selected: #e5d0a0;
+  --color-ink: #2f2b25;
+  --color-muted: #645d52;
+  --color-primary: #9a612f;
+  --color-on-primary: #ffffff;
+  --color-hairline: #514c43;
+  --color-focus-ring: #805023;
+  --color-shadow: #766958;
+  --color-input-border: var(--color-hairline);
+  --color-on-selected: var(--color-ink);
+}
+
+:root[data-color-mode='dark'] {
+  --color-floor: #25221f;
+  --color-surface: #302e2a;
+  --color-surface-card: #282622;
+  --color-surface-soft: #39352f;
+  --color-floor-hover: #423e37;
+  --color-selected: #68563e;
+  --color-ink: #f5eedf;
+  --color-muted: #c3b8a4;
+  --color-primary: #e0bd82;
+  --color-on-primary: #282118;
+  --color-hairline: #b7aa96;
+  --color-focus-ring: #eacd94;
+  --color-shadow: #110f0d;
+  --color-input-border: var(--color-hairline);
+  --color-on-selected: var(--color-ink);
+}

@@ -1,0 +1,13 @@
+{
+  "name": "shadcn-cpp-acp-bridge",
+  "private": true,
+  "type": "module",
+  "description": "Serves the browser demo and connects it to Claude Code, Codex and agent over the Agent Client Protocol",
+  "engines": { "node": ">=22" },
+  "scripts": { "start": "node server.mjs" },
+  "dependencies": {
+    "@agentclientprotocol/claude-agent-acp": "0.120.1",
+    "@agentclientprotocol/codex-acp": "2.18.0",
+    "@modelcontextprotocol/sdk": "1.32.3"
+  }
+}

@@ -1,0 +1,11 @@
+<RCC>
+  <qresource prefix="/shadcn/composer">
+    <file>dither.png</file>
+    <file>ref-1.png</file>
+    <file>ref-2.png</file>
+    <file>ref-3.png</file>
+    <file>ref-4.png</file>
+    <file>ref-5.png</file>
+    <file>ref-6.png</file>
+  </qresource>
+</RCC>

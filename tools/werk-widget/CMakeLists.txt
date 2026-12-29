@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: MIT
+# Intentionally separate from Werk's build: only compile the requested widget.
+cmake_minimum_required(VERSION 3.25)
+project(WerkWidget LANGUAGES CXX)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Widgets)
+if(NOT TAG MATCHES "^[A-Z][A-Za-z0-9]*$" OR NOT CLASS MATCHES "^[A-Za-z_][A-Za-z0-9_]*(::[A-Za-z_][A-Za-z0-9_]*)*$")
+    message(FATAL_ERROR "Expected a tag such as Meter and a C++ widget class.")
+endif()
+if(NOT EXISTS "${HEADER}")
+    message(FATAL_ERROR "The widget header is missing: ${HEADER}")
+endif()
+get_filename_component(ROOT "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
+get_filename_component(HEADER_DIR "${HEADER}" DIRECTORY)
+configure_file(factory.cpp.in factory.cpp @ONLY)
+add_library(control MODULE "${CMAKE_CURRENT_BINARY_DIR}/factory.cpp" ${SOURCES})
+# Previously compiled library classes already have MOC definitions in the
+# archive. A new header-only widget or new translation unit may need its own.
+if(NOT EXISTING)
+    target_sources(control PRIVATE "${HEADER}")
+endif()
+set_target_properties(control PROPERTIES AUTOMOC ON PREFIX "" OUTPUT_NAME "${TAG}-${REVISION}")
+target_compile_features(control PRIVATE cxx_std_23)
+target_include_directories(control PRIVATE "${ROOT}/include" "${ROOT}/src" "${HEADER_DIR}")
+target_link_libraries(control PRIVATE "${SHADCN_LIB}/libshadcn_widgets.a" "${SHADCN_LIB}/libshadcn_core.a" Qt6::Widgets)
+install(TARGETS control LIBRARY DESTINATION . RUNTIME DESTINATION .)

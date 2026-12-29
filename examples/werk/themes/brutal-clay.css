@@ -1,0 +1,53 @@
+/* Brutal Clay */
+:root {
+  --border-width: 1.5px;
+  --border-width-thick: 2px;
+  --divider-width: 1px;
+  --radius: 6px;
+  --radius-sm: 4px;
+  --radius-lg: 8px;
+  --shadow-hard-xs: 2px 2px 0 var(--color-shadow);
+  --shadow-hard-sm: 2px 2px 0 var(--color-shadow);
+  --shadow-hard: 3px 3px 0 var(--color-shadow);
+  --shadow-hard-lg: 4px 4px 0 var(--color-shadow);
+  --shadow-hard-xl: 5px 5px 0 var(--color-shadow);
+  --shadow-hard-inset: inset 2px 2px 0 var(--color-shadow);
+  --shadow-hard-pressed: 0 0 0 var(--color-shadow);
+  --shadow-hard-focus: 0 0 0 2px var(--color-focus-ring), 2px 2px 0 var(--color-shadow);
+}
+
+:root[data-color-mode='light'] {
+  --color-floor: #ecd9c9;
+  --color-surface: #fff2e2;
+  --color-surface-card: #fff9ef;
+  --color-surface-soft: #f4e1d1;
+  --color-floor-hover: #f4ddcc;
+  --color-selected: #f4c39e;
+  --color-ink: #452c25;
+  --color-muted: #795449;
+  --color-primary: #a7412c;
+  --color-on-primary: #fffff6;
+  --color-hairline: #6f3b30;
+  --color-focus-ring: #9f3824;
+  --color-shadow: #a9644c;
+  --color-input-border: var(--color-hairline);
+  --color-on-selected: var(--color-ink);
+}
+
+:root[data-color-mode='dark'] {
+  --color-floor: #271d1b;
+  --color-surface: #3a2925;
+  --color-surface-card: #30221f;
+  --color-surface-soft: #44312b;
+  --color-floor-hover: #51382f;
+  --color-selected: #704132;
+  --color-ink: #fcece4;
+  --color-muted: #e0b7a6;
+  --color-primary: #f6a883;
+  --color-on-primary: #361b12;
+  --color-hairline: #c68e7a;
+  --color-focus-ring: #f6b491;
+  --color-shadow: #180d0a;
+  --color-input-border: var(--color-hairline);
+  --color-on-selected: var(--color-ink);
+}

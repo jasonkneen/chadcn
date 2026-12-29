@@ -1,0 +1,53 @@
+/* Brutal Fog */
+:root {
+  --border-width: 1px;
+  --border-width-thick: 2px;
+  --divider-width: 1px;
+  --radius: 3px;
+  --radius-sm: 2px;
+  --radius-lg: 5px;
+  --shadow-hard-xs: 1px 1px 0 var(--color-shadow);
+  --shadow-hard-sm: 1px 1px 0 var(--color-shadow);
+  --shadow-hard: 2px 2px 0 var(--color-shadow);
+  --shadow-hard-lg: 3px 3px 0 var(--color-shadow);
+  --shadow-hard-xl: 4px 4px 0 var(--color-shadow);
+  --shadow-hard-inset: inset 1px 1px 0 var(--color-shadow);
+  --shadow-hard-pressed: 0 0 0 var(--color-shadow);
+  --shadow-hard-focus: 0 0 0 2px var(--color-focus-ring), 1px 1px 0 var(--color-shadow);
+}
+
+:root[data-color-mode='light'] {
+  --color-floor: #e0e6ec;
+  --color-surface: #f4f6f8;
+  --color-surface-card: #fbfcfe;
+  --color-surface-soft: #e6ebf0;
+  --color-floor-hover: #e0e7ee;
+  --color-selected: #cedceb;
+  --color-ink: #243044;
+  --color-muted: #536277;
+  --color-primary: #405878;
+  --color-on-primary: #ffffff;
+  --color-hairline: #53637a;
+  --color-focus-ring: #2d557e;
+  --color-shadow: #778899;
+  --color-input-border: var(--color-hairline);
+  --color-on-selected: var(--color-ink);
+}
+
+:root[data-color-mode='dark'] {
+  --color-floor: #161f2a;
+  --color-surface: #222e3b;
+  --color-surface-card: #1d2835;
+  --color-surface-soft: #29384a;
+  --color-floor-hover: #314256;
+  --color-selected: #344e6b;
+  --color-ink: #e5edf7;
+  --color-muted: #afbfd3;
+  --color-primary: #a6c4e8;
+  --color-on-primary: #152337;
+  --color-hairline: #8da0b7;
+  --color-focus-ring: #b6d5f4;
+  --color-shadow: #0c131c;
+  --color-input-border: var(--color-hairline);
+  --color-on-selected: var(--color-ink);
+}

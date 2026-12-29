@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Werk</title>
+  <style>
+    html,body,#screen { margin:0; height:100%; width:100%; overflow:hidden; }
+    body { background:#262626; color:#fafafa; font:14px system-ui,sans-serif; }
+    #screen:focus, #screen canvas:focus { outline:none; } /* Qt paints the focused control. */
+    #loading { position:absolute; z-index:2; inset:0; display:grid; place-content:center; text-align:center; }
+    #loading[hidden] { display:none }
+    #loading::before { content:'✦✦✦'; color:#ff91ac; letter-spacing:-.18em; font-size:24px; margin:0 4px 8px 0; }
+  </style>
+</head>
+<body>
+  <div id="loading" role="status">Opening Werk…</div>
+  <div id="screen"></div>
+  <script src="werk.js"></script>
+  <script src="qtloader.js"></script>
+  <script type="module">
+    import { createServices } from './services.js';
+    const loading = document.getElementById('loading');
+    function error(message) {
+      loading.hidden = false;
+      loading.textContent = 'Could not open Werk. ' + message;
+    }
+    const query = new URLSearchParams(location.search);
+    const args = [];
+    if (location.hash.length > 1) args.push('--page=' + decodeURIComponent(location.hash.slice(1)));
+    if (query.get('panel')) args.push('--panel=' + query.get('panel'));
+    if (query.get('renderer') === 'painter') args.push('--painter');
+    const system = matchMedia('(prefers-color-scheme:dark)');
+    const storageKey = 'werk.appearance.v1';
+    function loadWerkAppearance() {
+      try { return localStorage.getItem(storageKey) || ''; } catch { return ''; }
+    }
+    const theme = query.get('theme');
+    const brutal = {
+      'brutal-linen': ['#ebe6db','#25221f'],
+      'brutal-sage': ['#dce6dc','#192620'],
+      'brutal-fog': ['#e0e6ec','#161f2a'],
+      'brutal-clay': ['#ecd9c9','#271d1b'],
+      'brutal-iris': ['#e4ddf3','#231c31'],
+      'brutal-tide': ['#bce0dd','#0a262e'],
+      'brutal-cobalt': ['#c4d3ff','#101631'],
+      'brutal-volt': ['#e7ebc5','#181c16']
+    };
+    if (['dark','light','system','n8n','graphite','midnight','oled'].includes(theme) || Object.hasOwn(brutal, theme))
+      args.push('--theme=' + theme);
+    const [savedName, savedMode] = loadWerkAppearance().split(':');
+    const mode = ['dark','light','system'].includes(theme) ? theme : savedMode;
+    const light = mode === 'light' || (mode === 'system' && !system.matches);
+    const chosen = theme || savedName;
+    const fixed = {graphite:'#101011',midnight:'#080b13',oled:'#000'}[chosen];
+    const floor = Object.hasOwn(brutal, chosen) && brutal[chosen][light ? 0 : 1];
+    document.body.style.backgroundColor = floor || fixed || (light ? '#f1f0ef' : '#262626');
+    document.body.style.color = !fixed && light ? '#171717' : '#fafafa';
+    if (matchMedia('(prefers-reduced-motion:reduce)').matches) args.push('--reduced-motion');
+    let app;
+    const pending = [];
+    const services = createServices((...args) => {
+      if (app) app.receiveService(...args);
+      else pending.push(args);
+    }, {
+      list: async () => {
+        const unavailable = 'Start the local Werk host to connect models.';
+        const res = await fetch('./api/call', { method: 'POST', headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({name:'getProviders',args:[]}) });
+        if (!res.ok || !res.headers.get('Content-Type')?.includes('application/json')) throw new Error(unavailable);
+        const result = await res.json();
+        if (!result.ok) throw new Error(result.error || unavailable);
+        return result.value;
+      }
+    });
+    addEventListener('pagehide', () => { app?.flushState(); services.dispose(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) app?.flushState(); });
+    window.qtLoad({ arguments: args, serviceRequest: services.request, releaseRequest: services.release,
+      systemDark: () => system.matches,
+      loadWerkAppearance,
+      saveWerkAppearance(value) { try { localStorage.setItem(storageKey, value); } catch { /* session only */ } },
+      loadWerkThemes() { try { return localStorage.getItem('werk.themes.v1') || '{}'; } catch { return '{}'; } },
+      saveWerkThemes(json) { try { localStorage.setItem('werk.themes.v1', json); return true; } catch { return false; } },
+      loadWerkState() { try { return localStorage.getItem('werk.state.v1') || ''; } catch { return ''; } },
+      saveWerkState(json, revision) {
+        try {
+          const current = localStorage.getItem('werk.state.v1');
+          if ((current ? JSON.parse(current).revision : '') !== revision) return false;
+          localStorage.setItem('werk.state.v1',json);
+          return true;
+        } catch { return false; }
+      },
+      loadWerkModels() { try { return localStorage.getItem('werk.acp.models.v1') || ''; } catch { return ''; } },
+      saveWerkModels(json) { try { localStorage.setItem('werk.acp.models.v1', json); return true; } catch { return false; } },
+      qt: {
+      entryFunction: window.werk_entry,
+      containerElements: [document.getElementById('screen')],
+      onLoaded() { loading.hidden = true; },
+      onExit(e) { error(e.text || `Qt exited (${e.code})`); }
+    }}).then(werk => {
+      app = werk;
+      system.addEventListener('change', () => app.syncSystemMode());
+      for (const args of pending.splice(0)) app.receiveService(...args);
+      addEventListener('hashchange', () => app.openScreen(decodeURIComponent(location.hash.slice(1))));
+    }).catch(error);
+  </script>
+</body>
+</html>

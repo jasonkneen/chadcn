@@ -1,0 +1,53 @@
+/* Brutal Sage */
+:root {
+  --border-width: 1px;
+  --border-width-thick: 2px;
+  --divider-width: 1px;
+  --radius: 8px;
+  --radius-sm: 5px;
+  --radius-lg: 10px;
+  --shadow-hard-xs: 1px 1px 0 var(--color-shadow);
+  --shadow-hard-sm: 2px 2px 0 var(--color-shadow);
+  --shadow-hard: 2px 2px 0 var(--color-shadow);
+  --shadow-hard-lg: 3px 3px 0 var(--color-shadow);
+  --shadow-hard-xl: 5px 5px 0 var(--color-shadow);
+  --shadow-hard-inset: inset 1px 1px 0 var(--color-shadow);
+  --shadow-hard-pressed: 0 0 0 var(--color-shadow);
+  --shadow-hard-focus: 0 0 0 2px var(--color-focus-ring), 2px 2px 0 var(--color-shadow);
+}
+
+:root[data-color-mode='light'] {
+  --color-floor: #dce6dc;
+  --color-surface: #f2f6ed;
+  --color-surface-card: #f9fbf6;
+  --color-surface-soft: #e4ecdf;
+  --color-floor-hover: #dfeadd;
+  --color-selected: #c4dfc7;
+  --color-ink: #1e3029;
+  --color-muted: #52655a;
+  --color-primary: #315d49;
+  --color-on-primary: #f5fff6;
+  --color-hairline: #526b5c;
+  --color-focus-ring: #316943;
+  --color-shadow: #708a78;
+  --color-input-border: var(--color-hairline);
+  --color-on-selected: var(--color-ink);
+}
+
+:root[data-color-mode='dark'] {
+  --color-floor: #192620;
+  --color-surface: #24352d;
+  --color-surface-card: #1e2e26;
+  --color-surface-soft: #2a4035;
+  --color-floor-hover: #334b3f;
+  --color-selected: #365b46;
+  --color-ink: #e3f0e7;
+  --color-muted: #abc5b5;
+  --color-primary: #a0d0ae;
+  --color-on-primary: #13281d;
+  --color-hairline: #98b5a1;
+  --color-focus-ring: #afdcba;
+  --color-shadow: #0e1813;
+  --color-input-border: var(--color-hairline);
+  --color-on-selected: var(--color-ink);
+}

@@ -1,0 +1,8 @@
+The Werk widget families in shadcn-cpp adapt interaction patterns and controls
+from n8n Werk by n8n Labs and contributors, distributed under Apache-2.0.
+https://github.com/n8n-io/werk/tree/2aca1a0abe92d7561ef24b1114fd16d0b3dc2807/apps/desktop/src/renderer/src
+
+Modifications: native C++23 and Qt Widgets implementations using shadcn-cpp
+components, theme roles, Qt ownership and signals in place of React, CSS,
+Electron and application services. No Werk fonts, logos, or third-party
+packages are bundled. The upstream licence is in werk-Apache-2.0.txt.

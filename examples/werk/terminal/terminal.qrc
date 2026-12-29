@@ -1,0 +1,11 @@
+<!-- SPDX-License-Identifier: MIT -->
+<RCC>
+    <qresource prefix="/werk/terminal">
+        <file alias="xterm.css">vendor/xterm.css</file>
+        <file alias="xterm.js">vendor/xterm.js</file>
+        <file alias="addon-fit.js">vendor/addon-fit.js</file>
+        <file alias="addon-search.js">vendor/addon-search.js</file>
+        <file>terminal.js</file>
+        <file>LICENSES.txt</file>
+    </qresource>
+</RCC>

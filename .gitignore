@@ -1,0 +1,16 @@
+/build/
+/.tmp/
+*.user
+.env
+.env.*
+.DS_Store
+CMakeUserPresets.json
+node_modules/
+# 23 MB, built by tools/build-wasm.sh
+examples/wasm/dist/ftlc.wasm
+# Generated Emscripten runtime and statically linked Qt gallery, built by tools/build-qt-wasm.sh
+/examples/wasm/dist/qt/
+# Local agent state, handoff notes and scratch files
+/.agent/
+/HANDOFF.md
+/temp/

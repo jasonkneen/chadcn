@@ -1,0 +1,194 @@
+302ai
+abacus abacusai
+abliteration-ai
+above
+agentrouter
+agnes
+ai-router
+ai21 ai21labs
+aiand
+aihubmix
+aimlapi
+ainetcafe
+aixy
+alibaba alibaba-cloud dashscope alibaba-coding-plan alibaba-coding-plan-cn alibaba-token-plan alibaba-token-plan-cn
+alibaba-cn
+amazon-bedrock aws-bedrock bedrock amazon aws
+ambient
+amd
+anthropic anthropic-api
+anyapi
+arcee arcee-ai
+atomic-chat
+auriko
+azure azure-cognitive-services azure-openai microsoft-azure
+bailing
+baseten
+bee
+berget
+bifrost
+blueclaw
+bothub
+boundless
+cerebras
+clarifai
+claude claude-code anthropic-claude anthropic-claude-code claude-cli claude-agent-acp
+claudinio
+cloudferro-sherlock
+cloudflare-ai-gateway cloudflare-workers-ai cloudflare
+cohere
+commandcode
+coralbricks
+crossmodel
+crusoe
+daoxe
+databricks
+deepinfra
+deepseek deepseek-ai
+digitalocean
+dinference
+drun
+ebcloud
+echo
+edenai
+empiriolabs
+engy
+evroc
+fastrouter
+fireworks-ai fireworks
+freemodel
+friendli
+frogbot
+github-copilot copilot copilot-cli github-copilot-cli
+gitlab
+google gemini google-gemini gemini-cli google-gemini-cli google-ai google-ai-studio google-generative-ai
+google-vertex google-vertex-anthropic google-vertex-ai vertex vertex-ai
+goose block-goose codename-goose
+greenpt
+groq
+helicone
+hetzner
+hopper
+huggingface hf huggingface-inference
+hyper
+impossibl
+inception
+inceptron
+inco
+infer
+inference
+inferx
+infomaniak
+io-net
+jalapeno
+jiekou
+kenari
+kilo kilo-code
+kimi-code-plan-cn
+kimi-code-plan-global kimi-code kimi-cli
+klokintegration
+kosmik
+kuae-cloud-coding-plan zhipuai-coding-plan
+lilac
+liquid liquid-ai
+llmgateway-providers
+llmgateway
+llmtech
+llmtr
+lmstudio lmstudio-local
+longcat
+lowrouter
+lucidquery
+lynkr
+meganova
+melious
+merge-gateway
+meta meta-ai meta-llama
+minimax minimax-cn minimax-coding-plan minimax-cn-coding-plan
+mistral mistral-ai mistral-vibe
+moark
+modal
+model-oracle-ai
+modelis
+modelscope
+modular
+moonshotai moonshotai-cn moonshot kimi
+munito munito-eu
+nan
+nano-gpt
+nearai
+nebius
+neon
+neosmith
+neuralwatt
+nova
+novita-ai novita
+nvidia nvidia-nim
+oci
+ofox
+ollama ollama-cloud ollama-local
+openai openai-api codex openai-codex codex-cli openai-codex-cli codex-acp chatgpt
+opencode opencode-go opencode-zen
+openreason
+openrouter openrouter-ai
+opper
+orcarouter
+ovhcloud
+pareto
+pendra
+perplexity perplexity-agent perplexity-ai
+pioneer
+poe
+poolside
+prime
+privatemode-ai
+qihang-ai
+qiniu-ai
+qvac
+qwen qwen-code qwen-cli alibaba-qwen
+reflection
+routing-run
+runinfra
+salad-cloud
+sambanova
+scaleway
+scnet-token-plan
+scx-ai
+sensenova
+siliconflow siliconflow-cn
+snowflake-cortex
+standardcompute
+stepfun stepfun-ai stepfun-ai-step-plan stepfun-step-plan
+subconscious
+submodel
+tempr
+tencent-tokenhub tencent-token-plan tencent
+tencent-coding-plan
+tensorx
+the-grid-ai
+thinkingmachines
+tinfoil
+togetherai together
+tokengo
+tokenrouter
+trustedrouter
+umans-ai umans-ai-coding-plan
+unorouter
+vancine
+venice venice-ai
+vercel vercel-ai-gateway
+vispark
+vivgrid
+volcengine volcengine-coding-plan
+vultr
+wallaby
+wally
+wandb
+watsonx ibm-watsonx
+xai grok
+xiaomi xiaomi-token-plan-ams xiaomi-token-plan-cn xiaomi-token-plan-sgp
+xpersona
+zai zai-coding-plan zhipuai zhipu
+zeldoc
+zenifra
+zenmux

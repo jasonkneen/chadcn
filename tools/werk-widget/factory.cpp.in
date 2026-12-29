@@ -1,0 +1,30 @@
+// SPDX-License-Identifier: MIT
+#include <shadcn/artifact_plugin.hpp>
+#include "@HEADER@"
+#include <type_traits>
+
+// A widget that needs custom properties can supply a constructor taking
+// (const QVariantMap&, const QString&). Ordinary default-constructible
+// QWidget subclasses need no registration or special base class.
+template<class Widget>
+QWidget* makeWidget(const QVariantMap& props, const QString& text) {
+    if constexpr (std::is_constructible_v<Widget,const QVariantMap&,const QString&>) {
+        return new Widget(props,text);
+    } else {
+        auto* w=new Widget;
+        if constexpr (requires { w->setText(text); }) w->setText(text);
+        else if constexpr (requires { w->setTitle(text); }) w->setTitle(text);
+        if (!text.isEmpty()) w->setAccessibleName(text);
+        return w;
+    }
+}
+class WidgetFactory final : public QObject, public shadcn::ArtifactPlugin {
+    Q_OBJECT
+    Q_PLUGIN_METADATA(IID SHADCN_ARTIFACT_PLUGIN_IID)
+    Q_INTERFACES(shadcn::ArtifactPlugin)
+public:
+    QWidget* create(const QVariantMap& props,const QString& text) override {
+        return makeWidget<@CLASS@>(props,text);
+    }
+};
+#include "factory.moc"

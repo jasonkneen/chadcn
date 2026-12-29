@@ -1,0 +1,14 @@
+<RCC>
+    <qresource prefix="/werk/themes">
+        <file>example.css</file>
+        <file>catppuccin.css</file>
+        <file>brutal-linen.css</file>
+        <file>brutal-sage.css</file>
+        <file>brutal-fog.css</file>
+        <file>brutal-clay.css</file>
+        <file>brutal-iris.css</file>
+        <file>brutal-tide.css</file>
+        <file>brutal-cobalt.css</file>
+        <file>brutal-volt.css</file>
+    </qresource>
+</RCC>

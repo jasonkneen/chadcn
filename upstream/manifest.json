@@ -1,0 +1,1063 @@
+{
+  "schema_version": 1,
+  "pinned_at": "2026-12-27",
+  "upstreams": {
+    "shadcn": {
+      "repo": "shadcn-ui/ui",
+      "branch": "main",
+      "sha": "7d685c2",
+      "ui_path": "apps/v4/registry/bases/radix/ui",
+      "ai_elements_docs_path": "apps/v4/content/docs/ai-elements/radix",
+      "utils_path": "apps/v4/content/docs/utils"
+    },
+    "ai_elements": {
+      "repo": "vercel/ai-elements",
+      "branch": "main",
+      "sha": "3f8282d",
+      "components_path": "packages/elements/src"
+    },
+    "ai_sdk": {
+      "repo": "vercel/ai",
+      "branch": "main",
+      "sha": "09efe89",
+      "ui_path": "packages/ai/src/ui"
+    }
+  },
+  "shadcn_ui": {
+    "accordion": {
+      "header": "include/shadcn/navigation.hpp",
+      "classes": [
+        "Accordion",
+        "AccordionItem"
+      ],
+      "demo": "accordion"
+    },
+    "alert-dialog": {
+      "header": "include/shadcn/overlays.hpp",
+      "classes": [
+        "AlertDialog"
+      ],
+      "demo": "alert-dialog"
+    },
+    "alert": {
+      "header": "include/shadcn/controls.hpp",
+      "classes": [
+        "Alert"
+      ],
+      "demo": "alert"
+    },
+    "aspect-ratio": {
+      "header": "include/shadcn/controls.hpp",
+      "classes": [
+        "AspectRatio"
+      ],
+      "demo": "aspect-ratio"
+    },
+    "attachment": {
+      "header": "include/shadcn/feedback.hpp",
+      "classes": [
+        "Attachment",
+        "AttachmentGroup"
+      ],
+      "demo": "attachment"
+    },
+    "avatar": {
+      "header": "include/shadcn/controls.hpp",
+      "classes": [
+        "Avatar",
+        "AvatarGroup"
+      ],
+      "demo": "avatar"
+    },
+    "badge": {
+      "header": "include/shadcn/widgets.hpp",
+      "classes": [
+        "Badge"
+      ],
+      "demo": "badge"
+    },
+    "breadcrumb": {
+      "header": "include/shadcn/controls.hpp",
+      "classes": [
+        "Breadcrumb"
+      ],
+      "demo": "breadcrumb"
+    },
+    "bubble": {
+      "header": "include/shadcn/feedback.hpp",
+      "classes": [
+        "Bubble",
+        "BubbleGroup",
+        "BubbleReactions"
+      ],
+      "demo": "bubble"
+    },
+    "button-group": {
+      "header": "include/shadcn/controls.hpp",
+      "classes": [
+        "ButtonGroup"
+      ],
+      "demo": "button-group"
+    },
+    "button": {
+      "header": "include/shadcn/widgets.hpp",
+      "classes": [
+        "Button"
+      ],
+      "demo": "button"
+    },
+    "calendar": {
+      "header": "include/shadcn/data.hpp",
+      "classes": [
+        "Calendar"
+      ],
+      "demo": "calendar"
+    },
+    "card": {
+      "header": "include/shadcn/widgets.hpp",
+      "classes": [
+        "Card"
+      ],
+      "demo": "card"
+    },
+    "carousel": {
+      "header": "include/shadcn/navigation.hpp",
+      "classes": [
+        "Carousel"
+      ],
+      "demo": "carousel"
+    },
+    "chart": {
+      "header": "include/shadcn/data.hpp",
+      "classes": [
+        "Chart"
+      ],
+      "demo": "chart"
+    },
+    "checkbox": {
+      "header": "include/shadcn/widgets.hpp",
+      "classes": [
+        "Checkbox"
+      ],
+      "demo": "checkbox"
+    },
+    "code-block": {
+      "header": "include/shadcn/ai.hpp",
+      "classes": [
+        "CodeBlock",
+        "CodeBlockContent",
+        "CodeBlockCopyButton"
+      ],
+      "demo": "code-block"
+    },
+    "collapsible": {
+      "header": "include/shadcn/navigation.hpp",
+      "classes": [
+        "Collapsible"
+      ],
+      "demo": "collapsible"
+    },
+    "combobox": {
+      "header": "include/shadcn/data.hpp",
+      "classes": [
+        "Combobox"
+      ],
+      "demo": "combobox"
+    },
+    "command": {
+      "header": "include/shadcn/data.hpp",
+      "classes": [
+        "Command"
+      ],
+      "demo": "command"
+    },
+    "context-menu": {
+      "header": "include/shadcn/navigation.hpp",
+      "classes": [
+        "ContextMenu"
+      ],
+      "demo": "context-menu"
+    },
+    "data-table": {
+      "header": "include/shadcn/data.hpp",
+      "classes": [
+        "DataTable"
+      ],
+      "demo": "data-table"
+    },
+    "date-picker": {
+      "header": "include/shadcn/data.hpp",
+      "classes": [
+        "DatePicker"
+      ],
+      "demo": "date-picker"
+    },
+    "dialog": {
+      "header": "include/shadcn/overlays.hpp",
+      "classes": [
+        "Dialog"
+      ],
+      "demo": "dialog"
+    },
+    "direction": {
+      "header": "include/shadcn/navigation.hpp",
+      "classes": [
+        "DirectionProvider"
+      ],
+      "demo": "direction"
+    },
+    "drawer": {
+      "header": "include/shadcn/overlays.hpp",
+      "classes": [
+        "Drawer"
+      ],
+      "demo": "drawer"
+    },
+    "dropdown-menu": {
+      "header": "include/shadcn/navigation.hpp",
+      "classes": [
+        "DropdownMenu"
+      ],
+      "demo": "dropdown-menu"
+    },
+    "empty": {
+      "header": "include/shadcn/controls.hpp",
+      "classes": [
+        "Empty"
+      ],
+      "demo": "empty"
+    },
+    "field": {
+      "header": "include/shadcn/data.hpp",
+      "classes": [
+        "Field"
+      ],
+      "demo": "field"
+    },
+    "form": {
+      "header": "include/shadcn/data.hpp",
+      "classes": [
+        "Form"
+      ],
+      "demo": "form"
+    },
+    "hover-card": {
+      "header": "include/shadcn/overlays.hpp",
+      "classes": [
+        "HoverCard"
+      ],
+      "demo": "hover-card"
+    },
+    "input-group": {
+      "header": "include/shadcn/controls.hpp",
+      "classes": [
+        "InputGroup"
+      ],
+      "demo": "input-group"
+    },
+    "input-otp": {
+      "header": "include/shadcn/data.hpp",
+      "classes": [
+        "InputOTP"
+      ],
+      "demo": "input-otp"
+    },
+    "input": {
+      "header": "include/shadcn/widgets.hpp",
+      "classes": [
+        "Input"
+      ],
+      "demo": "input"
+    },
+    "item": {
+      "header": "include/shadcn/controls.hpp",
+      "classes": [
+        "Item",
+        "ItemGroup"
+      ],
+      "demo": "item"
+    },
+    "kbd": {
+      "header": "include/shadcn/controls.hpp",
+      "classes": [
+        "Kbd",
+        "KbdGroup"
+      ],
+      "demo": "kbd"
+    },
+    "label": {
+      "header": "include/shadcn/widgets.hpp",
+      "classes": [
+        "Label"
+      ],
+      "demo": "label"
+    },
+    "marker": {
+      "header": "include/shadcn/feedback.hpp",
+      "classes": [
+        "Marker"
+      ],
+      "demo": "marker"
+    },
+    "menubar": {
+      "header": "include/shadcn/navigation.hpp",
+      "classes": [
+        "Menubar"
+      ],
+      "demo": "menubar"
+    },
+    "message-scroller": {
+      "header": "include/shadcn/feedback.hpp",
+      "classes": [
+        "MessageScroller"
+      ],
+      "demo": "message-scroller"
+    },
+    "message": {
+      "header": "include/shadcn/feedback.hpp",
+      "classes": [
+        "Message",
+        "MessageGroup"
+      ],
+      "demo": "message"
+    },
+    "native-select": {
+      "header": "include/shadcn/data.hpp",
+      "classes": [
+        "NativeSelect"
+      ],
+      "demo": "native-select"
+    },
+    "navigation-menu": {
+      "header": "include/shadcn/navigation.hpp",
+      "classes": [
+        "NavigationMenu"
+      ],
+      "demo": "navigation-menu"
+    },
+    "pagination": {
+      "header": "include/shadcn/navigation.hpp",
+      "classes": [
+        "Pagination"
+      ],
+      "demo": "pagination"
+    },
+    "popover": {
+      "header": "include/shadcn/overlays.hpp",
+      "classes": [
+        "Popover"
+      ],
+      "demo": "popover"
+    },
+    "progress": {
+      "header": "include/shadcn/widgets.hpp",
+      "classes": [
+        "Progress"
+      ],
+      "demo": "progress"
+    },
+    "questionnaire": {
+      "header": "include/shadcn/feedback.hpp",
+      "classes": [
+        "Questionnaire"
+      ],
+      "demo": "questionnaire"
+    },
+    "radio-group": {
+      "header": "include/shadcn/controls.hpp",
+      "classes": [
+        "RadioGroup",
+        "RadioGroupItem"
+      ],
+      "demo": "radio-group"
+    },
+    "resizable": {
+      "header": "include/shadcn/navigation.hpp",
+      "classes": [
+        "ResizablePanelGroup"
+      ],
+      "demo": "resizable"
+    },
+    "scroll-area": {
+      "header": "include/shadcn/navigation.hpp",
+      "classes": [
+        "ScrollArea"
+      ],
+      "demo": "scroll-area"
+    },
+    "select": {
+      "header": "include/shadcn/data.hpp",
+      "classes": [
+        "Select"
+      ],
+      "demo": "select"
+    },
+    "separator": {
+      "header": "include/shadcn/widgets.hpp",
+      "classes": [
+        "Separator"
+      ],
+      "demo": "separator"
+    },
+    "sheet": {
+      "header": "include/shadcn/overlays.hpp",
+      "classes": [
+        "Sheet"
+      ],
+      "demo": "sheet"
+    },
+    "sidebar": {
+      "header": "include/shadcn/navigation.hpp",
+      "classes": [
+        "Sidebar",
+        "SidebarProvider"
+      ],
+      "demo": "sidebar"
+    },
+    "skeleton": {
+      "header": "include/shadcn/widgets.hpp",
+      "classes": [
+        "Skeleton"
+      ],
+      "demo": "skeleton"
+    },
+    "slider": {
+      "header": "include/shadcn/controls.hpp",
+      "classes": [
+        "Slider"
+      ],
+      "demo": "slider"
+    },
+    "sonner": {
+      "header": "include/shadcn/feedback.hpp",
+      "classes": [
+        "Sonner"
+      ],
+      "demo": "sonner"
+    },
+    "spinner": {
+      "header": "include/shadcn/controls.hpp",
+      "classes": [
+        "Spinner"
+      ],
+      "demo": "spinner"
+    },
+    "switch": {
+      "header": "include/shadcn/widgets.hpp",
+      "classes": [
+        "Switch"
+      ],
+      "demo": "switch"
+    },
+    "table": {
+      "header": "include/shadcn/data.hpp",
+      "classes": [
+        "Table"
+      ],
+      "demo": "table"
+    },
+    "tabs": {
+      "header": "include/shadcn/navigation.hpp",
+      "classes": [
+        "Tabs"
+      ],
+      "demo": "tabs"
+    },
+    "textarea": {
+      "header": "include/shadcn/controls.hpp",
+      "classes": [
+        "Textarea"
+      ],
+      "demo": "textarea"
+    },
+    "toast": {
+      "header": "include/shadcn/feedback.hpp",
+      "classes": [
+        "Toast"
+      ],
+      "demo": "toast"
+    },
+    "toggle-group": {
+      "header": "include/shadcn/controls.hpp",
+      "classes": [
+        "ToggleGroup"
+      ],
+      "demo": "toggle-group"
+    },
+    "toggle": {
+      "header": "include/shadcn/controls.hpp",
+      "classes": [
+        "Toggle"
+      ],
+      "demo": "toggle"
+    },
+    "tooltip": {
+      "header": "include/shadcn/overlays.hpp",
+      "classes": [
+        "Tooltip"
+      ],
+      "demo": "tooltip"
+    },
+    "trace": {
+      "header": "include/shadcn/ai.hpp",
+      "classes": [
+        "Trace",
+        "TraceLine",
+        "TraceCollapsible"
+      ],
+      "demo": "trace"
+    },
+    "typography": {
+      "header": "include/shadcn/ai_elements_ext.hpp",
+      "classes": [
+        "Typography"
+      ],
+      "demo": "typography"
+    },
+    "shimmer": {
+      "header": "include/shadcn/ai.hpp",
+      "classes": [
+        "ShimmerLabel"
+      ],
+      "demo": "shimmer"
+    },
+    "scroll-fade": {
+      "header": "include/shadcn/ai_elements_ext.hpp",
+      "classes": [
+        "ScrollFade"
+      ],
+      "demo": "scroll-fade"
+    }
+  },
+  "shadcn_ai_patterns": {
+    "chain-of-thought": {
+      "header": "include/shadcn/ai.hpp",
+      "classes": [
+        "ChainOfThought"
+      ],
+      "demo": "ai-chain-of-thought"
+    },
+    "chat": {
+      "header": "include/shadcn/ai.hpp",
+      "classes": [
+        "Chat"
+      ],
+      "demo": "ai-chat"
+    },
+    "checkpoint": {
+      "header": "include/shadcn/ai.hpp",
+      "classes": [
+        "Checkpoint"
+      ],
+      "demo": "ai-checkpoint"
+    },
+    "confirmation": {
+      "header": "include/shadcn/ai.hpp",
+      "classes": [
+        "Confirmation"
+      ],
+      "demo": "ai-confirmation"
+    },
+    "context": {
+      "header": "include/shadcn/ai.hpp",
+      "classes": [
+        "ContextUsage"
+      ],
+      "demo": "ai-context"
+    },
+    "file-tree": {
+      "header": "include/shadcn/ai.hpp",
+      "classes": [
+        "FileTree"
+      ],
+      "demo": "ai-file-tree"
+    },
+    "inline-citation": {
+      "header": "include/shadcn/ai.hpp",
+      "classes": [
+        "InlineCitation"
+      ],
+      "demo": "ai-inline-citation"
+    },
+    "message": {
+      "header": "include/shadcn/ai.hpp",
+      "classes": [
+        "AssistantMessage"
+      ],
+      "demo": "ai-message"
+    },
+    "model-selector": {
+      "header": "include/shadcn/ai.hpp",
+      "classes": [
+        "ModelSelector"
+      ],
+      "demo": "ai-model-selector"
+    },
+    "plan": {
+      "header": "include/shadcn/ai.hpp",
+      "classes": [
+        "AgentPlan"
+      ],
+      "demo": "ai-plan"
+    },
+    "prompt-input": {
+      "header": "include/shadcn/ai.hpp",
+      "classes": [
+        "PromptInput"
+      ],
+      "demo": "ai-prompt-input"
+    },
+    "queue": {
+      "header": "include/shadcn/ai.hpp",
+      "classes": [
+        "AgentQueue"
+      ],
+      "demo": "ai-queue"
+    },
+    "reasoning": {
+      "header": "include/shadcn/ai.hpp",
+      "classes": [
+        "Reasoning"
+      ],
+      "demo": "ai-reasoning"
+    },
+    "sources": {
+      "header": "include/shadcn/ai.hpp",
+      "classes": [
+        "Sources"
+      ],
+      "demo": "ai-sources"
+    },
+    "stack-trace": {
+      "header": "include/shadcn/ai.hpp",
+      "classes": [
+        "StackTrace"
+      ],
+      "demo": "ai-stack-trace"
+    },
+    "subagent": {
+      "header": "include/shadcn/ai.hpp",
+      "classes": [
+        "Subagent"
+      ],
+      "demo": "ai-subagent"
+    },
+    "suggestion": {
+      "header": "include/shadcn/ai.hpp",
+      "classes": [
+        "SuggestionBar"
+      ],
+      "demo": "ai-suggestion"
+    },
+    "task": {
+      "header": "include/shadcn/ai.hpp",
+      "classes": [
+        "AgentTask"
+      ],
+      "demo": "ai-task"
+    },
+    "terminal": {
+      "header": "include/shadcn/ai.hpp",
+      "classes": [
+        "TerminalOutput"
+      ],
+      "demo": "ai-terminal"
+    },
+    "test-results": {
+      "header": "include/shadcn/ai.hpp",
+      "classes": [
+        "TestResults"
+      ],
+      "demo": "ai-test-results"
+    },
+    "tool": {
+      "header": "include/shadcn/ai.hpp",
+      "classes": [
+        "ToolCall"
+      ],
+      "demo": "ai-tool"
+    }
+  },
+  "vercel_ai_elements": {
+    "agent": {
+      "header": "include/shadcn/ai_elements_ext.hpp",
+      "classes": [
+        "Agent"
+      ],
+      "demo": "ai-agent"
+    },
+    "artifact": {
+      "header": "include/shadcn/ai_elements_ext.hpp",
+      "classes": [
+        "Artifact"
+      ],
+      "demo": "ai-artifact"
+    },
+    "attachments": {
+      "header": "include/shadcn/feedback.hpp",
+      "classes": [
+        "Attachment"
+      ],
+      "demo": "attachment"
+    },
+    "audio-player": {
+      "header": "include/shadcn/ai_elements_ext.hpp",
+      "classes": [
+        "AudioPlayer"
+      ],
+      "demo": "ai-audio-player"
+    },
+    "canvas": {
+      "header": "include/shadcn/canvas.hpp",
+      "classes": [
+        "Canvas"
+      ],
+      "demo": "ai-canvas"
+    },
+    "chain-of-thought": {
+      "header": "include/shadcn/ai.hpp",
+      "classes": [
+        "ChainOfThought"
+      ],
+      "demo": "ai-chain-of-thought"
+    },
+    "checkpoint": {
+      "header": "include/shadcn/ai.hpp",
+      "classes": [
+        "Checkpoint"
+      ],
+      "demo": "ai-checkpoint"
+    },
+    "code-block": {
+      "header": "include/shadcn/ai.hpp",
+      "classes": [
+        "CodeBlock"
+      ],
+      "demo": "code-block"
+    },
+    "commit": {
+      "header": "include/shadcn/ai_elements_ext.hpp",
+      "classes": [
+        "Commit"
+      ],
+      "demo": "ai-commit"
+    },
+    "confirmation": {
+      "header": "include/shadcn/ai.hpp",
+      "classes": [
+        "Confirmation"
+      ],
+      "demo": "ai-confirmation"
+    },
+    "connection": {
+      "header": "include/shadcn/canvas.hpp",
+      "classes": [
+        "Canvas",
+        "CanvasEdgeStyle"
+      ],
+      "demo": "ai-canvas"
+    },
+    "context": {
+      "header": "include/shadcn/ai.hpp",
+      "classes": [
+        "ContextUsage"
+      ],
+      "demo": "ai-context"
+    },
+    "controls": {
+      "header": "include/shadcn/canvas.hpp",
+      "classes": [
+        "Canvas"
+      ],
+      "demo": "ai-canvas"
+    },
+    "conversation": {
+      "header": "include/shadcn/ai.hpp",
+      "classes": [
+        "Chat"
+      ],
+      "demo": "ai-chat"
+    },
+    "edge": {
+      "header": "include/shadcn/canvas.hpp",
+      "classes": [
+        "Canvas",
+        "CanvasEdgeData"
+      ],
+      "demo": "ai-canvas"
+    },
+    "environment-variables": {
+      "header": "include/shadcn/ai_elements_ext.hpp",
+      "classes": [
+        "EnvironmentVariables"
+      ],
+      "demo": "ai-environment-variables"
+    },
+    "file-tree": {
+      "header": "include/shadcn/ai.hpp",
+      "classes": [
+        "FileTree"
+      ],
+      "demo": "ai-file-tree"
+    },
+    "image": {
+      "header": "include/shadcn/ai_elements_ext.hpp",
+      "classes": [
+        "GeneratedImage"
+      ],
+      "demo": "ai-image"
+    },
+    "inline-citation": {
+      "header": "include/shadcn/ai.hpp",
+      "classes": [
+        "InlineCitation"
+      ],
+      "demo": "ai-inline-citation"
+    },
+    "jsx-preview": {
+      "header": "include/shadcn/ai_elements_ext.hpp",
+      "classes": [
+        "JsxPreview"
+      ],
+      "demo": "ai-jsx-preview"
+    },
+    "message": {
+      "header": "include/shadcn/ai.hpp",
+      "classes": [
+        "AssistantMessage"
+      ],
+      "demo": "ai-message"
+    },
+    "mic-selector": {
+      "header": "include/shadcn/ai_elements_ext.hpp",
+      "classes": [
+        "MicSelector"
+      ],
+      "demo": "ai-mic-selector"
+    },
+    "model-selector": {
+      "header": "include/shadcn/ai.hpp",
+      "classes": [
+        "ModelSelector"
+      ],
+      "demo": "ai-model-selector"
+    },
+    "node": {
+      "header": "include/shadcn/canvas.hpp",
+      "classes": [
+        "Canvas",
+        "CanvasNodeData"
+      ],
+      "demo": "ai-canvas"
+    },
+    "open-in-chat": {
+      "header": "include/shadcn/ai_elements_ext.hpp",
+      "classes": [
+        "OpenInChat"
+      ],
+      "demo": "ai-open-in-chat"
+    },
+    "package-info": {
+      "header": "include/shadcn/ai_elements_ext.hpp",
+      "classes": [
+        "PackageInfo"
+      ],
+      "demo": "ai-package-info"
+    },
+    "panel": {
+      "header": "include/shadcn/canvas.hpp",
+      "classes": [
+        "Canvas"
+      ],
+      "demo": "ai-canvas"
+    },
+    "persona": {
+      "header": "include/shadcn/ai_elements_ext.hpp",
+      "classes": [
+        "Persona"
+      ],
+      "demo": "ai-persona"
+    },
+    "plan": {
+      "header": "include/shadcn/ai.hpp",
+      "classes": [
+        "AgentPlan"
+      ],
+      "demo": "ai-plan"
+    },
+    "prompt-input": {
+      "header": "include/shadcn/ai.hpp",
+      "classes": [
+        "PromptInput"
+      ],
+      "demo": "ai-prompt-input"
+    },
+    "question": {
+      "header": "include/shadcn/feedback.hpp",
+      "classes": [
+        "Questionnaire"
+      ],
+      "demo": "questionnaire"
+    },
+    "queue": {
+      "header": "include/shadcn/ai.hpp",
+      "classes": [
+        "AgentQueue",
+        "MessageQueue"
+      ],
+      "demo": "ai-message-queue"
+    },
+    "reasoning": {
+      "header": "include/shadcn/ai.hpp",
+      "classes": [
+        "Reasoning"
+      ],
+      "demo": "ai-reasoning"
+    },
+    "sandbox": {
+      "header": "include/shadcn/ai_elements_ext.hpp",
+      "classes": [
+        "Sandbox"
+      ],
+      "demo": "ai-sandbox"
+    },
+    "schema-display": {
+      "header": "include/shadcn/ai_elements_ext.hpp",
+      "classes": [
+        "SchemaDisplay"
+      ],
+      "demo": "ai-schema-display"
+    },
+    "shimmer": {
+      "header": "include/shadcn/ai.hpp",
+      "classes": [
+        "ShimmerLabel"
+      ],
+      "demo": "shimmer"
+    },
+    "snippet": {
+      "header": "include/shadcn/ai_elements_ext.hpp",
+      "classes": [
+        "Snippet"
+      ],
+      "demo": "ai-snippet"
+    },
+    "sources": {
+      "header": "include/shadcn/ai.hpp",
+      "classes": [
+        "Sources"
+      ],
+      "demo": "ai-sources"
+    },
+    "speech-input": {
+      "header": "include/shadcn/ai_elements_ext.hpp",
+      "classes": [
+        "SpeechInput"
+      ],
+      "demo": "ai-speech-input"
+    },
+    "stack-trace": {
+      "header": "include/shadcn/ai.hpp",
+      "classes": [
+        "StackTrace"
+      ],
+      "demo": "ai-stack-trace"
+    },
+    "suggestion": {
+      "header": "include/shadcn/ai.hpp",
+      "classes": [
+        "SuggestionBar"
+      ],
+      "demo": "ai-suggestion"
+    },
+    "task": {
+      "header": "include/shadcn/ai.hpp",
+      "classes": [
+        "AgentTask"
+      ],
+      "demo": "ai-task"
+    },
+    "terminal": {
+      "header": "include/shadcn/ai.hpp",
+      "classes": [
+        "TerminalOutput"
+      ],
+      "demo": "ai-terminal"
+    },
+    "test-results": {
+      "header": "include/shadcn/ai.hpp",
+      "classes": [
+        "TestResults"
+      ],
+      "demo": "ai-test-results"
+    },
+    "tool": {
+      "header": "include/shadcn/ai.hpp",
+      "classes": [
+        "ToolCall"
+      ],
+      "demo": "ai-tool"
+    },
+    "toolbar": {
+      "header": "include/shadcn/canvas.hpp",
+      "classes": [
+        "Canvas"
+      ],
+      "demo": "ai-canvas"
+    },
+    "transcription": {
+      "header": "include/shadcn/ai_elements_ext.hpp",
+      "classes": [
+        "Transcription"
+      ],
+      "demo": "ai-transcription"
+    },
+    "voice-selector": {
+      "header": "include/shadcn/ai_elements_ext.hpp",
+      "classes": [
+        "VoiceSelector"
+      ],
+      "demo": "ai-voice-selector"
+    },
+    "web-preview": {
+      "header": "include/shadcn/ai_elements_ext.hpp",
+      "classes": [
+        "WebPreview"
+      ],
+      "demo": "ai-web-preview"
+    }
+  },
+  "vercel_ai_sdk_ui": {
+    "ChatStatus": {
+      "header": "include/shadcn/ai_core.hpp",
+      "classes": [
+        "ChatStatus"
+      ]
+    },
+    "UIMessage": {
+      "header": "include/shadcn/ai_core.hpp",
+      "classes": [
+        "UIMessage"
+      ]
+    },
+    "UIMessagePart": {
+      "header": "include/shadcn/ai_core.hpp",
+      "classes": [
+        "UIMessagePart",
+        "UIMessagePartKind"
+      ]
+    },
+    "ToolUIPartState": {
+      "header": "include/shadcn/ai_core.hpp",
+      "classes": [
+        "ToolUIPartState"
+      ]
+    },
+    "AbstractChat": {
+      "header": "include/shadcn/ai_core.hpp",
+      "classes": [
+        "ChatTranscript"
+      ]
+    }
+  }
+}
