@@ -1815,6 +1815,11 @@ QSize DocumentEditor::sizeHint() const {
 }
 
 void DocumentEditor::updateInsets() {
+    if (property("shadcnFillDocument").toBool()) {
+        const int gutter=isReadOnly() ? 0 : gutter_->sizeHint().width();
+        layout()->setContentsMargins(isRightToLeft()?0:gutter,0,isRightToLeft()?gutter:0,0);
+        return;
+    }
     const bool brief = pageMode_ && isReadOnly();
     const bool compact = width() <= 460;
     const int inset = brief ? (compact ? 8 : 16) : (compact ? 5 : 8);
@@ -1857,6 +1862,11 @@ void DocumentEditor::showBlockMenu() {
 bool DocumentEditor::isReadOnly() const { return prose_->readerMode(); }
 void DocumentEditor::setReadOnly(bool readOnly) {
     prose_->setReaderMode(readOnly);
+    if (property("shadcnFillDocument").toBool()) {
+        prose_->document()->setDocumentMargin(16);
+        prose_->document()->setIndentWidth(22);
+        updateInsets();
+    }
     if (pageMode_) {
         prose_->document()->setDocumentMargin(readOnly ? 0 : 6);
         updateInsets();
@@ -1874,6 +1884,16 @@ namespace {
 // QTextDocument's Markdown importer uses its own heading scale and margins,
 // independent of the HTML stylesheet. Apply these metrics only on import and
 // inside a block command, never as a separate edit in the user's undo history.
+void flowBlock(QTextCursor cursor) {
+    auto block=cursor.blockFormat();
+    if (cursor.currentTable() || inCodeBlock(block)) return;
+    const bool heading=block.headingLevel()>0;
+    block.setLineHeight(heading ? 120 : 145,QTextBlockFormat::ProportionalHeight);
+    block.setTopMargin(heading && cursor.blockNumber() ? 12 : 0);
+    block.setBottomMargin(cursor.currentList() ? 2 : heading ? 10 : 8);
+    cursor.setBlockFormat(block);
+}
+
 void pageBlock(QTextCursor cursor, bool brief) {
     auto block = cursor.blockFormat();
     const int level = block.headingLevel();
@@ -1900,7 +1920,8 @@ void pageBlock(QTextCursor cursor, bool brief) {
 } // namespace
 
 void DocumentEditor::setMarkdown(const QString& markdown) {
-    if (markdown_ == markdown) return;
+    const bool flow=property("shadcnFillDocument").toBool();
+    if (markdown_ == markdown && !(flow && markdown.isEmpty() && prose_->textCursor().blockFormat().lineHeight()==0)) return;
     const auto threads = comments_->threads();
     loading_ = true;
     dismissSlash();
@@ -1909,11 +1930,12 @@ void DocumentEditor::setMarkdown(const QString& markdown) {
     const QTextDocument::MarkdownFeatures dialect(QTextDocument::MarkdownDialectGitHub);
     auto* document = prose_->document();
     document->setMarkdown(markdown, dialect | QTextDocument::MarkdownNoHTML);
-    if (pageMode_) {
+    if (pageMode_ || flow) {
         const bool undo = document->isUndoRedoEnabled();
         document->setUndoRedoEnabled(false);
         for (auto block = document->begin(); block.isValid(); block = block.next())
-            pageBlock(QTextCursor(block), isReadOnly());
+            if (pageMode_) pageBlock(QTextCursor(block), isReadOnly());
+            else flowBlock(QTextCursor(block));
         document->setUndoRedoEnabled(undo);
         updateGeometry();
     }
@@ -2054,6 +2076,7 @@ bool DocumentEditor::runCommand(const QString& id) {
     dismissSlash();
     const bool changed = changeBlock(id, cursor);
     if (changed && pageMode_) pageBlock(cursor, false);
+    else if (changed && property("shadcnFillDocument").toBool()) flowBlock(cursor);
     cursor.endEditBlock();
     if (changed) {
         prose_->setTextCursor(cursor);
@@ -2303,9 +2326,11 @@ bool DocumentEditor::handleKey(QKeyEvent* event) {
             QTextCursor before(cursor.block().previous());
             before.setBlockFormat({});
             before.setBlockCharFormat({});
+            if (property("shadcnFillDocument").toBool()) flowBlock(before);
         } else {
             cursor.insertBlock({}, {});
             formatBlock(cursor, "paragraph");
+            if (property("shadcnFillDocument").toBool()) flowBlock(cursor);
         }
         cursor.endEditBlock();
         prose_->setTextCursor(cursor);
