@@ -294,6 +294,7 @@ EditableUserMessage::EditableUserMessage(const QString& text, QWidget* parent)
     auto* sent = row(surface);
     sent->setContentsMargins(12, 8, 8, 8);
     type(bubble_, 14);
+    bubble_->setObjectName("userMessageText");
     bubble_->setTextFormat(Qt::PlainText);
     bubble_->setWordWrap(true);
     bubble_->setMinimumWidth(1);

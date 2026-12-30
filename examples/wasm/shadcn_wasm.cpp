@@ -220,7 +220,7 @@ shadcn::ai::ChatTranscript buildDemoTranscript(std::string_view action, std::str
     chat.setUsage({8420, 1260, 980, 128000});
 
     chat.pushMessage({"u1", shadcn::ai::MessageRole::User, {}});
-    chat.appendTextDelta("u1", "Bring shadcn-cpp up to date with the latest AI components and themes.");
+    chat.appendTextDelta("u1", "Bring chadcn up to date with the latest AI components and themes.");
 
     shadcn::ai::UIMessage a1;
     a1.id = "a1";

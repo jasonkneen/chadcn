@@ -6,7 +6,7 @@ import { z } from 'zod';
 
 const include = new URL('../../include/shadcn/', import.meta.url);
 const version = readFileSync(new URL('../../VERSION', import.meta.url), 'utf8').trim();
-const server = new McpServer({name: 'shadcn-cpp', version});
+const server = new McpServer({name: 'chadcn', version});
 const annotations = {readOnlyHint: true, openWorldHint: false};
 const reply = (text, isError = false) => ({content: [{type: 'text', text}], isError});
 

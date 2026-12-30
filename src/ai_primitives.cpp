@@ -1153,7 +1153,8 @@ bool CodeBlockContent::event(QEvent* event) {
 void CodeBlockContent::refreshTheme() {
     auto mono = QFontDatabase::systemFont(QFontDatabase::FixedFont);
     mono.setFamily(detail::inlineCodeFontFamily());
-    mono.setPixelSize(detail::inlineCodeFontPixels(size_ == CodeBlockSize::Sm ? 12 : 13));
+    const int overridePixels = property("shadcnCodePixels").toInt();
+    mono.setPixelSize(overridePixels > 0 ? overridePixels : detail::inlineCodeFontPixels(size_ == CodeBlockSize::Sm ? 12 : 13));
     setFont(mono);
     const auto textColor = variant_ == CodeBlockVariant::Destructive
                                ? colour(*this, Role::Destructive)

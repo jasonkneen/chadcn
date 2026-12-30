@@ -78,7 +78,7 @@ private:
     void startConversation() {
         chat_.setUsage({8420, 1260, 980, 128000});
         chat_.pushMessage({"u1", MessageRole::User, {}});
-        chat_.appendTextDelta("u1", "Bring shadcn-cpp up to date with the latest AI components and themes.");
+        chat_.appendTextDelta("u1", "Bring chadcn up to date with the latest AI components and themes.");
 
         ai::UIMessagePart reasoning;
         reasoning.kind = UIMessagePartKind::Reasoning;

@@ -297,6 +297,43 @@ private slots:
         QCOMPARE(gpu::statistics(orb).frames, stopped);
     }
 
+#ifdef CPP3_UI_WALLPAPER
+    void wallpaperPlayback() {
+        QVERIFY(gpu::install());
+        AnimatedBackdrop scene;
+        shadcn::install(scene,Theme::neutral(),MotionPolicy::Full);
+        scene.setPattern(AnimatedBackdrop::Pattern::Aurora);
+        scene.resize(480,270);
+        scene.show();
+        QTRY_VERIFY(gpu::statistics(scene).seconds>.05f);
+        QCOMPARE(gpu::statistics(scene).instances,1);
+        auto s=scene.wallpaperSettings();
+        s.rate=0;
+        scene.setWallpaperSettings(s);
+        QVERIFY(!scene.isAnimating());
+        const auto frame=capture(scene,"aurora");
+        const float frozen=gpu::statistics(scene).seconds;
+        QTest::qWait(130);
+        QCOMPARE(gpu::statistics(scene).seconds,frozen);
+        scene.setProgress(.25);
+        QVERIFY(capture(scene,"aurora-seek")!=frame);
+        QCOMPARE(gpu::statistics(scene).seconds,9.f);
+        QVERIFY(!scene.isAnimating());
+        scene.setPattern(AnimatedBackdrop::Pattern::LiquidGlass);
+        QVERIFY(capture(scene,"liquid")!=frame);
+        s.rate=.5;
+        scene.setWallpaperSettings(s);
+        QTRY_VERIFY(gpu::statistics(scene).seconds>9.05f);
+        scene.hide();
+        QVERIFY(!scene.isAnimating());
+        scene.show();
+        QVERIFY(scene.isAnimating());
+        shadcn::install(scene,Theme::neutral(),MotionPolicy::Reduced);
+        QVERIFY(!scene.isAnimating());
+        hardware(scene);
+    }
+#endif
+
     void customUpdates() {
         QVERIFY(gpu::install());
         QWidget widget;

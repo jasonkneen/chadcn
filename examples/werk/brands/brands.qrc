@@ -1,6 +1,0 @@
-<RCC>
-    <qresource prefix="/werk/brands">
-        <file>marks.png</file>
-        <file>marks.txt</file>
-    </qresource>
-</RCC>

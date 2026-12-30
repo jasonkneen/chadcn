@@ -162,7 +162,7 @@ int insertionIndex(const QList<QPointF>& points, QPointF from, QPointF to, QPoin
 } // namespace
 
 struct Canvas::State {
-    explicit State(Canvas& canvas) : q(canvas), look(CanvasAppearance::forPreset(CanvasPreset::Shadcn, q)) {
+    explicit State(Canvas& canvas) : q(canvas), look(CanvasAppearance::forPreset(CanvasPreset::Essential, q)) {
         defaults.style = CanvasEdgeStyle::Animated;
     }
     Canvas& q;

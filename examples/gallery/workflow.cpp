@@ -423,11 +423,11 @@ private:
         styleLabel_ = caption(this, tr("Style"));
         choices->addWidget(styleLabel_);
         auto* style = picker(this, tr("Canvas style"), {
-            option(CanvasPreset::Shadcn, "Shadcn", werkIcon("square")),
-            option(CanvasPreset::Langflow, "Langflow", werkIcon("brain", QColor("#9872ed"))),
-            option(CanvasPreset::Flowise, "Flowise", werkIcon("split-horizontal", QColor("#3292db"))),
-            option(CanvasPreset::Krea, "Krea", werkIcon("sparkles", QColor("#e98b43"))),
-            option(CanvasPreset::ComfyUI, "ComfyUI", werkIcon("panel-top", QColor("#16ab89")))});
+            option(CanvasPreset::Essential, "Essential", werkIcon("square")),
+            option(CanvasPreset::Iris, "Iris", werkIcon("brain", QColor("#9872ed"))),
+            option(CanvasPreset::Blueprint, "Blueprint", werkIcon("split-horizontal", QColor("#3292db"))),
+            option(CanvasPreset::Studio, "Studio", werkIcon("sparkles", QColor("#e98b43"))),
+            option(CanvasPreset::Circuit, "Circuit", werkIcon("panel-top", QColor("#16ab89")))});
         style->setMaximumWidth(180);
         styleLabel_->setBuddy(style);
         choices->addWidget(style, 1);

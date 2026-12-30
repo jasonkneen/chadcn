@@ -11,7 +11,7 @@ if (!isMainThread) {
   const asset = name => readFile(new URL(`../../examples/wasm/dist/${name}`, import.meta.url));
   await runProgram(workerData, result => parentPort.postMessage(result), async () => ({
     module: await WebAssembly.compile(await asset('ftlc.wasm')),
-    library: workerData.werk ? (await import('./werk-library.mjs')).artifactLibrary() : JSON.parse(await asset('library.json')),
+    library: workerData.werk ? (await import('../../../rogue/tools/acp-bridge/werk-library.mjs')).artifactLibrary() : JSON.parse(await asset('library.json')),
   }));
 }
 
@@ -38,17 +38,17 @@ function compile(source, progress) {
   });
 }
 
-export function serveDesktop(list, open, manageProfile, mcpRequest) {
+export function serveDesktop(list, open, manageProfile, mcpRequest, runtime) {
   const services = createServices((ticket, json, event) => {
     process.stdout.write(JSON.stringify({ ticket, event, data: JSON.parse(json) }) + '\n');
-  }, { list, open: (id, emit, folder, useMcp, thread) => open(id, emit, undefined, folder, useMcp, thread), compile });
+  }, { list, open: (id, emit, folder, useMcp, thread, generation) => open(id, emit, undefined, folder, useMcp, thread, generation), compile });
   const input = createInterface({ input: process.stdin });
   input.on('line', async line => {
     const { ticket, method, params, release } = JSON.parse(line);
     if (release) services.release(release);
-    else if (mcpRequest && method?.startsWith('werk.mcp.')) {
+    else if ((mcpRequest && method?.startsWith('werk.mcp.')) || (runtime && method?.startsWith('werk.runtime.'))) {
       let data;
-      try { data = await mcpRequest(method,params); }
+      try { data = await (method.startsWith('werk.mcp.') ? mcpRequest(method,params) : runtime.request(method,params)); }
       catch (error) { data = {error:error.message}; }
       process.stdout.write(JSON.stringify({ticket,event:false,data}) + '\n');
     } else if (manageProfile && ['werk.addProfile','werk.removeProfile','werk.setProfileMode'].includes(method)) {
@@ -59,5 +59,5 @@ export function serveDesktop(list, open, manageProfile, mcpRequest) {
       process.stdout.write(JSON.stringify({ticket,event:false,data}) + '\n');
     } else void services.request(ticket, method, JSON.stringify(params));
   });
-  input.on('close', () => services.dispose());
+  input.on('close', () => { services.dispose(); runtime?.stop(); });
 }

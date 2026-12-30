@@ -75,6 +75,25 @@ On Metal, Canvas and Persona normally request the next animated frame after Qt s
 
 Canvas keeps a flattened path cache and its instance list. Animation updates just the clock when the graph is unchanged and no edge is selected. Qt paints selected edges in front with their precise halo.
 
+## Animated backgrounds
+
+Use `shadcn::AnimatedBackdrop` from `<shadcn/effects.hpp>` with a Metal or WebGPU renderer. The four single-pass patterns are `Aurora`, `LiquidGlass`, `Contour` and `Halftone`. Build with a 3cpp renderer that defines `CPP3_UI_WALLPAPER`. Reinstall the renderer SDK if you use a binary package from before this API.
+
+```cpp
+void configureBackground(shadcn::AnimatedBackdrop& scene) {
+    auto s = scene.wallpaperSettings();
+    s.intensity = .35;
+    s.quietCenter = .85;
+    s.rate = .6;
+    scene.setWallpaperSettings(s);
+    scene.setPattern(shadcn::AnimatedBackdrop::Pattern::Contour);
+}
+```
+
+Unset colors follow the active theme. Set `background`, `first`, `second` and `third` to supply a palette. Increase `quietCenter` toward 1 to keep text legible in the middle. `scale` adjusts feature size, `grain` controls dithering and `radius` rounds the outer corners. LiquidGlass draws a ribbed pattern. Use `Pattern::Glass` and `GlassSettings` for a lens that refracts a scene.
+
+At rate 1 the loop lasts 36 seconds. The shader reads the frame clock, so playback can advance without rebuilding the pattern geometry. Set `scene.setPaused(true)` followed by `scene.setProgress(.25)` for a repeatable quarter-cycle still. Hidden widgets, zero intensity, zero rate and reduced motion stop automatic playback. The Qt software path draws a still gradient. The background editor lives in the separate Rogue checkout at `../rogue/app/backgrounds.cpp`.
+
 ## Add a shader to a widget
 
 Give the owner its normal Qt `paintEvent` for software rendering. Attach once after installing the adapter. Ordinary child widgets remain interactive. Supply an opaque background if a transparent element would otherwise expose an arbitrary sibling in the browser.

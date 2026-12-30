@@ -536,7 +536,10 @@ Device::Device(QWidget& owner, Cache& cache)
     : widget(owner), engine(std::make_unique<Recorder>(list,cache)) {}
 Device::~Device() = default;
 QPaintEngine* Device::paintEngine() const { return engine.get(); }
-void Device::start() { list.reset(); }
+void Device::start() {
+    recordedSize = widget.size();
+    list.reset();
+}
 int Device::metric(PaintDeviceMetric m) const {
     const auto ratio = widget.devicePixelRatioF();
     switch (m) {

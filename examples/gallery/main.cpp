@@ -75,7 +75,8 @@ void fitHeight(QWidget& canvas) {
 
 int main(int argc, char** argv) {
     QApplication app(argc, argv);
-    QCoreApplication::setApplicationName("shadcn-cpp gallery");
+    QCoreApplication::setApplicationName("shadcn-cpp gallery"); // Preserve settings paths.
+    QApplication::setApplicationDisplayName("chadcn");
     QCoreApplication::setApplicationVersion(shadcn::version);
     QCommandLineParser args;
     args.setApplicationDescription("Native shadcn component gallery.");
@@ -201,7 +202,7 @@ int main(int argc, char** argv) {
         window = gallery::shell(args.value("page"), initialPreset, motion);
         window->resize(1160, 820);
     }
-    window->setWindowTitle("shadcn-cpp");
+    window->setWindowTitle("chadcn");
 #if defined(SHADCN_GALLERY_GPU) && defined(Q_OS_MACOS)
     if (!args.isSet("painter") && shadcn::gpu::attachControls(*window) && !capture) {
         auto* stats = new QTimer(window);
@@ -210,7 +211,7 @@ int main(int argc, char** argv) {
             window->setWindowTitle(s.backend == shadcn::gpu::Backend::Metal
                 ? QStringLiteral("3cpp Metal   ·   %1 widgets   ·   %2 shapes   ·   %3 glyphs   ·   %4 draws   ·   %5 CPU fallbacks")
                     .arg(s.widgets).arg(s.shapes+s.paths).arg(s.glyphs).arg(s.draws).arg(s.fallbacks+s.rasterTiles)
-                : QStringLiteral("shadcn-cpp   /   QPainter"));
+                : QStringLiteral("chadcn   /   QPainter"));
         });
         stats->start(500);
     }

@@ -8,6 +8,7 @@
 #include <QLabel>
 #include <QMap>
 #include <QPainter>
+#include <QPainterPath>
 #include <QResizeEvent>
 #if defined(SHADCN_GALLERY_GPU) && defined(Q_OS_MACOS)
 #include <QRhiWidget>
@@ -220,7 +221,31 @@ QWidget* mediaPlayer(QWidget* host) {
 
 QWidget* demo(const QString& name, QWidget* parent) {
     if (const auto factory = werkDemos.value(name)) return new WerkCanvas(name, factory, parent);
+#ifdef Q_OS_WASM
+    // Keep the stage texture outside the controls' own palettes.
+    class PreviewStage final : public QWidget {
+    public:
+        using QWidget::QWidget;
+        void paintEvent(QPaintEvent*) override {
+            QPainter paint(this);
+            paint.setRenderHint(QPainter::Antialiasing);
+            const bool dark = palette().window().color().lightness() < 128;
+            QPainterPath shape;
+            shape.addRoundedRect(QRectF(rect()).adjusted(.5, .5, -.5, -.5), 14, 14);
+            paint.fillPath(shape, dark ? QColor("#20201f") : QColor("#f8f8f5"));
+            paint.setPen(dark ? QColor("#41413f") : QColor("#deded9"));
+            paint.drawPath(shape);
+            paint.setPen(Qt::NoPen);
+            paint.setBrush(dark ? QColor("#393938") : QColor("#deded8"));
+            for (int y = 12; y < height() - 8; y += 18)
+                for (int x = 12; x < width() - 8; x += 18)
+                    paint.drawEllipse(QPointF(x, y), .85, .85);
+        }
+    };
+    auto* canvas = new PreviewStage(parent);
+#else
     auto* canvas = new QWidget(parent);
+#endif
     canvas->setAutoFillBackground(true);
     auto* outer = new QHBoxLayout(canvas);
     outer->setContentsMargins(32, 32, 32, 32);
@@ -1210,7 +1235,7 @@ QWidget* demo(const QString& name, QWidget* parent) {
         chat->setFixedSize(540, 440);
         chat->contextUsage().setUsage(8420, 1260, 980, 128000);
         chat->suggestions().setSuggestions({QStringLiteral("Add a test"), QStringLiteral("Show diff")});
-        chat->addUserMessage(QStringLiteral("Bring shadcn-cpp up to date with the latest AI components."));
+        chat->addUserMessage(QStringLiteral("Bring chadcn up to date with the latest AI components."));
         auto& reply = chat->addAssistantMessage();
         auto* tool = new ToolCall(QStringLiteral("sync_registry"), &reply);
         tool->setState(ToolCallState::Completed);
@@ -1362,12 +1387,12 @@ QWidget* demo(const QString& name, QWidget* parent) {
         layout->addWidget(mic);
     } else if (name == "ai-open-in-chat") {
         auto* open = new OpenInChat(host);
-        open->setPrompt(QStringLiteral("Explain how shadcn-cpp maps Radix slots to Qt layouts."));
+        open->setPrompt(QStringLiteral("Explain how chadcn maps Radix slots to Qt layouts."));
         layout->addWidget(open, 0, Qt::AlignCenter);
     } else if (name == "ai-package-info") {
         auto* pkg = new PackageInfo(host);
         pkg->setFixedWidth(400);
-        pkg->setPackage(QStringLiteral("shadcn-cpp"), QStringLiteral("0.1.1"), QStringLiteral("0.2.0"), PackageChangeType::Minor);
+        pkg->setPackage(QStringLiteral("chadcn"), QStringLiteral("0.1.1"), QStringLiteral("0.2.0"), PackageChangeType::Minor);
         pkg->setDescription(QStringLiteral("Adds Trace, CodeBlock, AI SDK UI core and full AI Elements parity."));
         pkg->addDependency(QStringLiteral("Qt6::Widgets"), QStringLiteral("6.8+"));
         layout->addWidget(pkg);
@@ -1471,7 +1496,7 @@ print(calculate_primes(50)))"));
         auto* tr = new Transcription(host);
         tr->setFixedWidth(440);
         tr->setSegments({
-            {QStringLiteral("Welcome to shadcn-cpp."), 0.0, 4.0},
+            {QStringLiteral("Welcome to chadcn."), 0.0, 4.0},
             {QStringLiteral("All AI Elements and AI SDK UI types are mapped natively."), 4.0, 10.0},
         });
         tr->setCurrentTime(5.0);

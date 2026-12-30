@@ -39,6 +39,7 @@ class Dialog : public QDialog {
     void mousePressEvent(QMouseEvent*) override;
     void changeEvent(QEvent*) override;
     bool eventFilter(QObject*, QEvent*) override;
+    int panelHeightForWidth(int width) const;
     virtual QRect panelGeometry() const;
     virtual QPoint animationOffset() const { return {}; }
     void arrangePanel();

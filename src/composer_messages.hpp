@@ -168,7 +168,7 @@ public:
         }
         return {};
     }
-    void paint(QPainter& p, QRectF area, bool connected, double ms, bool reduced) {
+    void paint(QPainter& p, QRectF area, bool connected, bool simulated, double ms, bool reduced) {
         using namespace composer;
         actions_.clear();
         clip_ = area;
@@ -189,9 +189,9 @@ public:
         limit_ = std::max(0, total + 5 - int(area.height()));
         offset_ = std::clamp(offset_, 0, limit_);
         double y = area.bottom() - total - 3 + offset_;
-        paragraph(p, {x, y, width, 25}, connected ? QStringLiteral("Your workspace is connected. Describe a task to begin.") :
+        paragraph(p, {x, y, width, 25}, simulated ? QStringLiteral("Demo mode · Try a simulated agent team.") : connected ? QStringLiteral("Your workspace is connected. Describe a task to begin.") :
                   QStringLiteral("Connect your model in Settings to start a conversation."), 14, QColor(ink));
-        paragraph(p, {x, y + 31, width, 46}, "Explorer reads the project, Builder proposes changes,\nand Reviewer checks them before you approve.", 14, QColor(ink));
+        paragraph(p, {x, y + 31, width, 46}, simulated ? "Describe a task to see example responses.\nNo files are changed or commands run." : "Explorer reads the project, Builder proposes changes,\nand Reviewer checks them before you approve.", 14, QColor(ink));
         y += introHeight;
         for (int index = 0; index < runs_.size(); ++index) {
             const auto& run = runs_.at(index);

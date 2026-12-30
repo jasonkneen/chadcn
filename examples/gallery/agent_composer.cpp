@@ -83,6 +83,11 @@ public:
         settings->clearKey = [this] { saveConfig({{"clearKey", true}}, true); };
         settings->test = [this](const QJsonObject& data) { testModel(data); };
         connect(settings, &QDialog::finished, this, [this] { settings->setConfig(config); });
+        connect(&demoTimer, &QTimer::timeout, this, [this] {
+            const auto event = demoEvents.takeFirst();
+            if (demoEvents.isEmpty()) demoTimer.stop();
+            page->acceptEvent(event);
+        });
         timer.setSingleShot(true);
         connect(&timer, &QTimer::timeout, this, &ComposerHost::poll);
         load();
@@ -114,7 +119,33 @@ private:
         });
     }
 
-    bool active() const { return starting || !runId.isEmpty(); }
+    bool active() const { return starting || !runId.isEmpty() || demoTimer.isActive(); }
+
+    // Demo events stay inside the gallery. They never go through the API transport.
+    void startDemo(const QString& prompt, const QStringList& roles) {
+        const auto task = prompt.simplified().left(90);
+        const auto focus = task.contains("dark", Qt::CaseInsensitive) ? tr("light and dark theme contrast")
+            : task.contains("test", Qt::CaseInsensitive) ? tr("a failing case and a regression test")
+            : tr("keyboard navigation and narrow layouts");
+        page->acceptEvent({{"type", "started"}, {"prompt", prompt}});
+        QStringList summary;
+        for (const auto& role : roles) {
+            const auto text = role == "Explorer" ? tr("Demo plan for “%1” — start with the main view and identify the controls it needs.").arg(task)
+                : role == "Builder" ? tr("Proposed approach: compose the view with chadcn controls and shared theme tokens. Check %1.").arg(focus)
+                : tr("Review checklist for “%1” — verify %2 before shipping.").arg(task, focus);
+            summary.append(text);
+            demoEvents.append(QJsonObject{{"type", "agent_start"}, {"role", role}, {"text", "Simulating…"}});
+            demoEvents.append(QJsonObject{{"type", "agent_done"}, {"role", role}, {"text", text}});
+        }
+        demoEvents.append(QJsonObject{{"type", "complete"}, {"answer", summary.join("\n")}});
+        demoTimer.start(420);
+    }
+    void useDemo() {
+        demo = true;
+        page->setWorkspace("Demo workspace");
+        page->setModels({"Simulated agent"});
+        page->acceptEvent({{"type", "connection"}, {"connected", false}, {"simulated", true}});
+    }
     bool configured() const { return config["hasKey"].toBool() || loopback(QUrl(config["baseUrl"].toString())); }
     void busy(bool value) {
         configuring = value;
@@ -123,6 +154,11 @@ private:
     void disconnected() {
         config = {};
         busy(false);
+#ifdef Q_OS_WASM
+        useDemo();
+        settings->setMessage(tr("Demo mode. Start the local Composer server to connect a model."));
+        return;
+#endif
         settings->setMessage(unavailable, true);
         page->acceptEvent({{"type", "connection"}, {"connected", false}});
         page->notify(unavailable);
@@ -139,7 +175,7 @@ private:
                 history(true);
                 files();
                 changes();
-                if (!configured() && !settings->isVisible()) openSettings();
+                if (!configured() && !demo && !settings->isVisible()) openSettings();
             });
         });
     }
@@ -154,11 +190,20 @@ private:
         settings->setConfig(config);
         settings->setMessage({});
         busy(false);
+#ifdef Q_OS_WASM
+        if (!configured()) { useDemo(); return true; }
+#endif
+        demo = false;
         page->setModels({model}, model);
         page->acceptEvent({{"type", "connection"}, {"connected", configured()}});
         return true;
     }
     void openSettings() {
+        if (demo && active()) return page->notify(tr("Stop the simulation before connecting."));
+        if (demo && config.isEmpty()) {
+            page->notify(tr("Demo mode. Start the local Composer server and reload to connect."));
+            return;
+        }
         settings->setConfig(config);
         settings->setMessage({});
         settings->open();
@@ -201,6 +246,16 @@ private:
     }
 
     void loadChoices(const QString& kind) {
+        if (demo && config.isEmpty()) {
+            const QString name = kind == "model" ? "Simulated agent" : kind == "branch" ? "main" : "Demo workspace";
+            QJsonArray items;
+            if (kind == "skills") {
+                for (const auto* id : {"chadcn-controls", "chadcn-gallery", "chadcn-upstream-sync"})
+                    items.append(QJsonObject{{"id", id}, {"label", id}});
+            } else items.append(QJsonObject{{"id", name}, {"label", name}, {"checked", true}});
+            page->acceptEvent({{"type", "choices"}, {"kind", kind}, {"items", items}});
+            return;
+        }
         if (kind == "folders") return files();
         const QMap<QString, QString> paths{{"repo", "/api/workspaces"}, {"branch", "/api/branches"},
                                            {"skills", "/api/skills"}, {"model", "/api/models"}};
@@ -237,6 +292,7 @@ private:
         });
     }
     void choose(const QString& kind, const QString& value) {
+        if (demo && config.isEmpty()) return;
         if (value.isEmpty() || (kind != "repo" && kind != "model" && kind != "branch")) return;
         if (active() || configuring || deciding) return page->notify(tr("Wait for the current operation to finish."));
         const QString field = kind == "repo" ? "workspace" : kind;
@@ -323,6 +379,7 @@ private:
     }
     void submit(const QString& prompt, const QString&, const QString& mode, const QStringList& roles) {
         if (active() || configuring || deciding) return rejected(prompt, "Wait for the current operation to finish.");
+        if (demo) return startDemo(prompt, roles);
         if (config.isEmpty()) {
             rejected(prompt, unavailable);
             return load();
@@ -362,6 +419,12 @@ private:
         poll();
     }
     void cancel() {
+        if (demoTimer.isActive()) {
+            demoTimer.stop();
+            demoEvents.clear();
+            page->acceptEvent({{"type", "cancelled"}});
+            return;
+        }
         if (!active()) return;
         stopping = true;
         if (starting) return; // Wait for the server-assigned ID, not a guessed active run.
@@ -430,7 +493,9 @@ private:
     ComposerSettings* settings;
     const QUrl origin = apiOrigin();
     QNetworkAccessManager network;
-    QTimer timer;
+    QTimer timer, demoTimer;
+    QList<QJsonObject> demoEvents;
+    bool demo = false;
     QJsonObject config;
     QString runId, approval;
     int lastSeq = 0, failures = 0, changeRevision = 0;

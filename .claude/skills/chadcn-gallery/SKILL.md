@@ -1,0 +1,1 @@
+../../../.agents/skills/chadcn-gallery/SKILL.md

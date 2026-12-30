@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: MIT
-// Design source: vercel/ai @ 09efe89 (packages/ai/src/ui/ui-messages.ts, chat.ts).
+// Design source: vercel/ai @ f403178 (packages/ai/src/ui/ui-messages.ts, chat.ts).
 // Pure C++23 (no Qt dependency) so shadcn::core compiles cleanly with ftlc and standard toolchains.
 #pragma once
 
 #include <cstddef>
 #include <string>
 #include <string_view>
+#include <unordered_map>
 #include <vector>
 
 namespace shadcn::ai {
@@ -129,6 +130,15 @@ public:
 
 private:
     UIMessage* findMessage(std::string_view messageId) noexcept;
+
+    // Cache offsets for the active message. No pointers survive vector reallocations.
+    struct ToolPositions {
+        std::size_t fixed = std::string::npos;
+        std::size_t dynamic = std::string::npos;
+    };
+    void indexTools(const UIMessage& message);
+    std::size_t indexedMessage_ = std::string::npos;
+    std::unordered_map<std::string, ToolPositions> tools_;
 
     ChatStatus status_ = ChatStatus::Ready;
     std::vector<UIMessage> messages_;

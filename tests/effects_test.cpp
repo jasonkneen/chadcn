@@ -44,6 +44,39 @@ private slots:
         QCOMPARE(scene.grab().toImage(), initial);
     }
 
+    void wallpaperSettingsAndStaticFallback() {
+        AnimatedBackdrop scene;
+        scene.setPattern(AnimatedBackdrop::Pattern::Contour);
+        scene.resize(410,242);
+        scene.show();
+        QVERIFY(!scene.isAnimating());
+        const auto initial=scene.grab().toImage();
+        auto s=scene.wallpaperSettings();
+        s.background=QColor("#121316");
+        s.rate=100;
+        s.intensity=-1;
+        s.quietCenter=.62;
+        s.grain=std::numeric_limits<double>::quiet_NaN();
+        s.radius=500;
+        s.scale=0;
+        scene.setWallpaperSettings(s);
+        const auto actual=scene.wallpaperSettings();
+        QCOMPARE(actual.rate,3.);
+        QCOMPARE(actual.intensity,0.);
+        QCOMPARE(actual.quietCenter,.62);
+        QCOMPARE(actual.grain,3.);
+        QCOMPARE(actual.radius,64.);
+        QCOMPARE(actual.scale,.35);
+        scene.setProgress(.75);
+        QCOMPARE(scene.progress(),.75);
+        scene.setProgress(std::numeric_limits<double>::quiet_NaN());
+        QCOMPARE(scene.progress(),.75);
+        QVERIFY(scene.grab().toImage()!=initial);
+        QVERIFY(!scene.isAnimating());
+        scene.setPattern(AnimatedBackdrop::Pattern::Glass);
+        QVERIFY(scene.isAnimating());
+    }
+
     void playbackFollowsParentVisibilityAndPause() {
         AnimatedBackdrop scene;
         MorphingText words(&scene);

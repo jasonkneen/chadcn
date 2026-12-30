@@ -19,7 +19,11 @@
 namespace shadcn {
 
 // A preset changes presentation, never graph identities, data or connections.
-enum class CanvasPreset { Shadcn, Langflow, Flowise, Krea, ComfyUI };
+enum class CanvasPreset {
+    Essential, Iris, Blueprint, Studio, Circuit,
+    // Source compatibility for existing clients. Keep the original numeric IDs.
+    Shadcn = Essential, Langflow = Iris, Flowise = Blueprint, Krea = Studio, ComfyUI = Circuit
+};
 enum class CanvasGrid { None, Dots, Lines };
 enum class CanvasNodeStatus { Idle, Queued, Running, Succeeded, Failed };
 enum class CanvasPortDirection { Input, Output };
@@ -118,7 +122,7 @@ struct CanvasGraph {
 
 /// Editable preset defaults. Colors are resolved against the installed theme.
 struct CanvasAppearance {
-    CanvasPreset preset = CanvasPreset::Shadcn;
+    CanvasPreset preset = CanvasPreset::Essential;
     QColor background, gridColor, card, header, border, foreground, muted, selection, edge;
     double cornerRadius = 8;
     double headerHeight = 36;

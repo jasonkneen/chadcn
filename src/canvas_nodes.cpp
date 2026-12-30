@@ -42,9 +42,9 @@ CanvasAppearance CanvasAppearance::forPreset(CanvasPreset preset, const QWidget&
     a.cornerRadius = theme.radius();
 
     switch (preset) {
-    case CanvasPreset::Shadcn:
+    case CanvasPreset::Essential:
         break;
-    case CanvasPreset::Langflow:
+    case CanvasPreset::Iris:
         a.selection = tint(a.selection, dark ? QColor(178, 155, 255) : QColor(107, 72, 224), .88f);
         a.edge = tint(a.selection, a.muted, .24f);
         a.background = tint(color(Role::Background), a.selection, .045f);
@@ -59,7 +59,7 @@ CanvasAppearance CanvasAppearance::forPreset(CanvasPreset preset, const QWidget&
         a.edgeWidth = 1.8;
         a.titlePixels = 14;
         break;
-    case CanvasPreset::Flowise:
+    case CanvasPreset::Blueprint:
         a.selection = tint(a.selection, dark ? QColor(90, 185, 255) : QColor(11, 108, 211), .92f);
         a.edge = tint(a.selection, a.muted, .30f);
         a.background = tint(color(Role::Background), a.edge, .05f);
@@ -76,7 +76,7 @@ CanvasAppearance CanvasAppearance::forPreset(CanvasPreset preset, const QWidget&
         a.route = CanvasEdgeRoute::SmoothStep;
         a.arrows = CanvasArrow::End;
         break;
-    case CanvasPreset::Krea:
+    case CanvasPreset::Studio:
         a.selection = tint(a.selection, dark ? QColor(146, 184, 255) : QColor(68, 92, 209), .92f);
         a.edge = tint(a.selection, a.muted, .20f);
         a.background = tint(color(Role::Background), a.muted, dark ? .04f : .10f);
@@ -90,7 +90,7 @@ CanvasAppearance CanvasAppearance::forPreset(CanvasPreset preset, const QWidget&
         a.edgeWidth = 2.25;
         a.titlePixels = 14;
         break;
-    case CanvasPreset::ComfyUI:
+    case CanvasPreset::Circuit:
         a.background = tint(color(Role::Background), a.muted, dark ? .06f : .16f);
         a.gridColor = detail::ringAlpha(a.muted, .17);
         a.grid = CanvasGrid::Lines;
@@ -122,7 +122,7 @@ bool verticalSide(Side side) { return side == Side::Left || side == Side::Right;
 
 QColor socketColor(const CanvasPort& port, const CanvasAppearance& look, const QColor& accent) {
     if (port.color.isValid()) return port.color;
-    if (look.preset == CanvasPreset::ComfyUI && !port.type.isEmpty()) {
+    if (look.preset == CanvasPreset::Circuit && !port.type.isEmpty()) {
         // The same data type must have the same wire color at both ends, across nodes.
         static constexpr std::array<QRgb, 7> palette{
             0x519efa, 0xc285ff, 0x2cc59a, 0xffaf49, 0xf2739e, 0x39bed9, 0x98c957};
@@ -283,10 +283,10 @@ void paintHeading(QPainter& p, const CanvasNodeData& node, const CanvasNodeLayou
                   const CanvasAppearance& look, const QColor& accent, const QFont& base) {
     const auto& h = layout.header;
     const double mid = h.center().y();
-    const bool lang = look.preset == CanvasPreset::Langflow;
-    const bool flow = look.preset == CanvasPreset::Flowise;
-    const bool media = look.preset == CanvasPreset::Krea;
-    const bool dense = look.preset == CanvasPreset::ComfyUI;
+    const bool lang = look.preset == CanvasPreset::Iris;
+    const bool flow = look.preset == CanvasPreset::Blueprint;
+    const bool media = look.preset == CanvasPreset::Studio;
+    const bool dense = look.preset == CanvasPreset::Circuit;
     const QColor ink = tint(accent, look.foreground, .23f);
     double x = h.left() + look.padding;
     double end = layout.collapse.left() - 4;
@@ -342,9 +342,9 @@ void paintHeading(QPainter& p, const CanvasNodeData& node, const CanvasNodeLayou
 }
 
 void paintLabels(QPainter& p, const CanvasNodeLayout& layout, const CanvasAppearance& look, const QFont& base) {
-    const bool dense = look.preset == CanvasPreset::ComfyUI;
-    const bool flow = look.preset == CanvasPreset::Flowise;
-    const bool media = look.preset == CanvasPreset::Krea;
+    const bool dense = look.preset == CanvasPreset::Circuit;
+    const bool flow = look.preset == CanvasPreset::Blueprint;
+    const bool media = look.preset == CanvasPreset::Studio;
     const auto font = sizedFont(base, look.bodyPixels, dense || media ? QFont::Normal : QFont::Medium);
     for (const auto& item : layout.ports) {
         auto box = item.label;
@@ -414,10 +414,10 @@ void paintCanvasNode(QPainter& p, const CanvasNodeData& node, const CanvasNodeLa
     const auto bodyFont = sizedFont(base, look.bodyPixels);
     const auto& r = layout.rect;
     const auto accent = node.accent.isValid() ? node.accent : look.selection;
-    const bool lang = look.preset == CanvasPreset::Langflow;
-    const bool flow = look.preset == CanvasPreset::Flowise;
-    const bool media = look.preset == CanvasPreset::Krea;
-    const bool dense = look.preset == CanvasPreset::ComfyUI;
+    const bool lang = look.preset == CanvasPreset::Iris;
+    const bool flow = look.preset == CanvasPreset::Blueprint;
+    const bool media = look.preset == CanvasPreset::Studio;
+    const bool dense = look.preset == CanvasPreset::Circuit;
     const double radius = look.cornerRadius;
     QPainterPath card;
     card.addRoundedRect(r, radius, radius);
@@ -520,8 +520,8 @@ void paintCanvasPort(QPainter& p, const CanvasPortLayout& item, const CanvasAppe
     }
     if (active) p.strokePath(path, QPen(ringAlpha(color, .25), stroke + 7 * unit));
     const bool filled = port.enabled && !incompatible &&
-                        (active || look.preset == CanvasPreset::ComfyUI || look.preset == CanvasPreset::Krea ||
-                         (look.preset == CanvasPreset::Langflow && port.direction == CanvasPortDirection::Output));
+                        (active || look.preset == CanvasPreset::Circuit || look.preset == CanvasPreset::Studio ||
+                         (look.preset == CanvasPreset::Iris && port.direction == CanvasPortDirection::Output));
     p.setPen(QPen(filled ? look.card : color, stroke, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
     p.setBrush(filled ? color : look.card);
     p.drawPath(path);
@@ -529,7 +529,7 @@ void paintCanvasPort(QPainter& p, const CanvasPortLayout& item, const CanvasAppe
         const double d = radius * .48;
         p.setPen(QPen(color, stroke, Qt::SolidLine, Qt::RoundCap));
         p.drawLine(QPointF(-d, d), QPointF(d, -d));
-    } else if (look.preset == CanvasPreset::Flowise || active) {
+    } else if (look.preset == CanvasPreset::Blueprint || active) {
         p.setPen(Qt::NoPen);
         p.setBrush(filled ? look.card : color);
         p.drawEllipse(QPointF(), radius * .41, radius * .41);

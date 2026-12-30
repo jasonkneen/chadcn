@@ -121,6 +121,30 @@ int main() {
     chat.upsertToolPart("a1", tool);
     CHECK(chat.respondToolApproval("a1", "call_1", false));
     CHECK(!chat.respondToolApproval("a1", "call_1", true));
+    CHECK(chat.messages()[1].parts.size() == 4);
+    CHECK(chat.messages()[1].parts[2].toolState == shadcn::ai::ToolUIPartState::OutputAvailable);
+    shadcn::ai::ChatTranscript steps;
+    shadcn::ai::UIMessagePart boundary;
+    boundary.kind = shadcn::ai::UIMessagePartKind::StepStart;
+    steps.pushMessage({"a2", shadcn::ai::MessageRole::Assistant, {tool, boundary}});
+    CHECK(!steps.respondToolApproval("a2", "call_1", true));
+    steps.upsertToolPart("a2", tool);
+    steps.upsertToolPart("a2", tool);
+    CHECK(steps.messages()[0].parts.size() == 3);
+    CHECK(steps.respondToolApproval("a2", "call_1", true));
+    CHECK(steps.messages()[0].parts[0].toolState == shadcn::ai::ToolUIPartState::ApprovalRequested);
+    steps.addCheckpoint("before", "Before replay");
+    steps.pushMessage({"stream", shadcn::ai::MessageRole::Assistant, {}});
+    for (int i = 0; i < 1024; ++i) {
+        tool.toolCallId = std::to_string(i);
+        steps.upsertToolPart("stream", tool);
+    }
+    for (int i = 0; i < 1024; ++i) {
+        CHECK(steps.respondToolApproval("stream", std::to_string(i), false));
+    }
+    CHECK(steps.restoreCheckpoint("before"));
+    steps.pushMessage({"new", shadcn::ai::MessageRole::Assistant, {}});
+    CHECK(!steps.respondToolApproval("new", "1023", true));
     tool.toolCallId.clear();
     chat.upsertToolPart("a1", tool);
     CHECK(!chat.respondToolApproval("a1", "", true));

@@ -985,10 +985,10 @@ private:
         view->setMinimumWidth(0);
         view->setFixedHeight(height);
         const auto preset=prop(node,"preset").toLower();
-        if (preset=="langflow") view->setPreset(CanvasPreset::Langflow);
-        if (preset=="flowise") view->setPreset(CanvasPreset::Flowise);
-        if (preset=="krea") view->setPreset(CanvasPreset::Krea);
-        if (preset=="comfyui") view->setPreset(CanvasPreset::ComfyUI);
+        if (preset == "iris" || preset == "langflow") view->setPreset(CanvasPreset::Iris);
+        if (preset == "blueprint" || preset == "flowise") view->setPreset(CanvasPreset::Blueprint);
+        if (preset == "studio" || preset == "krea") view->setPreset(CanvasPreset::Studio);
+        if (preset == "circuit" || preset == "comfyui") view->setPreset(CanvasPreset::Circuit);
         QString error;
         if (!view->setGraph(graph,&error)) {
             delete view;

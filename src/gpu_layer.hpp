@@ -18,6 +18,8 @@ using Factory = bool (*)(QWidget&, Kind, Draw, Paint, Presented);
 // Shared by the separately linked component families. A CPU-only consumer
 // never references a symbol from the optional renderer archive.
 inline Factory factory = nullptr;
+inline bool (*availableLayer)(QWidget&) = nullptr;
+inline bool available(QWidget& owner) { return availableLayer && availableLayer(owner); }
 using Tick = bool (*)(QWidget&, std::optional<float>);
 inline Tick requestFrame = nullptr;
 // Only animate the texture. A timestamp by itself leaves the instance list

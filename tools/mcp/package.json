@@ -1,5 +1,5 @@
 {
-  "name": "shadcn-cpp-catalog",
+  "name": "chadcn-catalog",
   "private": true,
   "type": "module",
   "engines": { "node": ">=22" },

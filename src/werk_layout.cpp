@@ -1371,7 +1371,7 @@ void MobileActionSheet::setTall(bool tall) {
 
 QRect MobileActionSheet::panelGeometry() const {
     const int limit = qRound(height() * (tall_ ? .90 : .82));
-    const int h = tall_ ? limit : std::min(limit, std::max(160, panel_->sizeHint().height()));
+    const int h = tall_ ? limit : std::min(limit, std::max(160, panelHeightForWidth(width())));
     return {0, height() - h, width(), h};
 }
 

@@ -6,6 +6,7 @@
 #include <QBackingStore>
 #include <QDialog>
 #include <QGraphicsOpacityEffect>
+#include <QLabel>
 #include <QPaintEvent>
 #include <QPointer>
 #include <atomic>
@@ -21,6 +22,7 @@
 #include <rhi/qrhi.h>
 #include <rhi/qrhi_platform.h>
 #include <map>
+#include <optional>
 #include <stdexcept>
 #include <unordered_map>
 
@@ -341,7 +343,38 @@ private:
     ControlStatistics stats;
     QWidget& root;
     Cache cache;
-    std::unordered_map<QWidget*,std::unique_ptr<Device>> packets;
+    // During a scroll Qt can ask for a full paint of every visible rich
+    // label, even when only its origin changed. The compositor already clips
+    // and translates the widget-local glyphs. Reuse those commands only for
+    // opted-in, non-interactive prose with identical painting inputs.
+    struct Prose {
+        QString html;
+        QFont font;
+        qint64 palette;
+        qreal scale;
+        QSize size;
+        bool operator==(const Prose&) const = default;
+    };
+    struct Packet {
+        std::unique_ptr<Device> device;
+        std::optional<Prose> prose;
+        bool reusable(QWidget* w) {
+            const auto* label=qobject_cast<QLabel*>(w);
+            if (!label || label->textFormat()!=Qt::RichText ||
+                !w->property("shadcnRetainedProse").toBool() ||
+                label->textInteractionFlags()!=Qt::TextSelectableByMouse || label->hasSelectedText() ||
+                label->hasFocus() || !w->isEnabled() || w->underMouse()) {
+                prose.reset();
+                return false;
+            }
+            Prose key{label->text(),label->font(),label->palette().cacheKey(),label->devicePixelRatioF(),label->size()};
+            if (prose==key && device->recordedSize==w->size() && !device->list.unsupported && !device->list.items.empty())
+                return true;
+            prose=std::move(key);
+            return false;
+        }
+    };
+    std::unordered_map<QWidget*,Packet> packets;
     Atlas atlas;
     QRhi* context = nullptr;
     id<MTLDevice> device = nil;
@@ -415,10 +448,10 @@ private:
         }
         return nullptr;
     }
-    Device& packet(QWidget& w) {
+    Packet& packet(QWidget& w) {
         auto& entry = packets[&w];
-        if (!entry) entry = std::make_unique<Device>(w,cache);
-        return *entry;
+        if (!entry.device) entry.device = std::make_unique<Device>(w,cache);
+        return entry;
     }
     static bool opacityPaint(QWidget* w) {
         // A partially faded Qt group normally redirects its descendants to
@@ -497,7 +530,9 @@ private:
         auto* store = w->backingStore();
         if (!store || (d->redirected(nullptr) != store->paintDevice() && !opacityPaint(w)) ||
             !w->testAttribute(Qt::WA_WState_InPaintEvent)) return false;
-        auto& record = packet(*w);
+        auto& entry = packet(*w);
+        if (entry.reusable(w)) return true;
+        auto& record = *entry.device;
         record.start();
         if (w->testAttribute(Qt::WA_StyledBackground) && !w->testAttribute(Qt::WA_OpaquePaintEvent) &&
             (!w->testAttribute(Qt::WA_NoSystemBackground) || (w == &root && suppressClear))) {
@@ -643,16 +678,20 @@ private:
                 push(p);
                 ++stats.shapes;
             }
-            if (!packets.contains(&w)) {
-                // A newly revealed control may not yet have received a native
-                // paint (for example while a scroll area reuses backing pixels).
-                auto& record = packet(w);
+            auto& entry = packet(w);
+            auto& record = *entry.device;
+            if (record.recordedSize != w.size()) {
+                entry.prose.reset();
+                // Resize can precede Qt's first paint at the new size. A
+                // cached one-pixel rule is in the wrong place as soon as
+                // the splitter expands its transparent drag target.
+                record.start();
                 // Keep widget-local coordinates even if the top-left pixel
                 // is masked out (e.g. the expanded hit area of a splitter).
                 // visit() already clips the packet to each mask rectangle.
                 w.render(&record,{},QRegion(),QWidget::IgnoreMask);
             }
-            auto& list = packet(w).list;
+            auto& list = record.list;
             if (list.unsupported) ++stats.fallbacks;
             if (list.unsupported && !list.isolated) {
                 list.items.clear();

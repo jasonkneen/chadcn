@@ -1,0 +1,1 @@
+../../../.agents/skills/chadcn-upstream-sync/SKILL.md

@@ -15,7 +15,7 @@ class AnimatedBackdrop : public QWidget {
 public:
     /// Glass uses a two-pass refractive lens on the GPU and a tinted
     /// translucent panel with the same animation on raster surfaces.
-    enum class Pattern { Ripple, Beams, Glass };
+    enum class Pattern { Ripple, Beams, Glass, Aurora, LiquidGlass, Contour, Halftone };
     Q_ENUM(Pattern)
 
     /// Lengths are logical pixels. Tint, rim and shadow are opacities in [0, 1].
@@ -30,13 +30,30 @@ public:
         bool grid = false;        ///< Draw a reference grid behind the lens.
         bool operator==(const GlassSettings&) const = default;
     };
+    /// Single-pass Metal/WebGPU wallpaper. Unset colors follow the theme.
+    /// Rate is a multiple of a 36 s loop. Zero freezes at the current phase.
+    struct WallpaperSettings {
+        QColor background, first, second, third;
+        double intensity = 1;    ///< Color mix, 0–1.
+        double rate = 1;         ///< Playback rate, 0–3.
+        double scale = 1;        ///< Size of the features, 0.35–2.5.
+        double quietCenter = 0;  ///< Suppress contrast under central content, 0–1.
+        double grain = 3;        ///< Dither strength in 8-bit levels, 0–12.
+        double radius = 0;       ///< Outer corner radius, 0–64 logical pixels.
+        bool operator==(const WallpaperSettings&) const = default;
+    };
     explicit AnimatedBackdrop(QWidget* parent = nullptr);
+    [[nodiscard]] WallpaperSettings wallpaperSettings() const { return wallpaper_; }
+    void setWallpaperSettings(WallpaperSettings settings);
     [[nodiscard]] GlassSettings glassSettings() const { return glass_; }
     /// Clamp finite values and keep the previous value for non-finite fields.
     /// Changes apply to the current frame, even when playback is paused.
     void setGlassSettings(GlassSettings settings);
     [[nodiscard]] Pattern pattern() const { return pattern_; }
     void setPattern(Pattern pattern);
+    /// Normalized position in the loop. Seeking a paused backdrop never starts playback.
+    [[nodiscard]] double progress() const { return cycle_.currentValue(); }
+    void setProgress(double fraction);
     void setPaused(bool paused);
     [[nodiscard]] bool isPaused() const { return paused_; }
     [[nodiscard]] bool isAnimating() const { return cycle_.state() == QTimeLine::Running; }
@@ -46,7 +63,9 @@ protected:
     void paintEvent(QPaintEvent*) override;
 private:
     void syncMotion();
+    bool isWallpaper() const { return pattern_ >= Pattern::Aurora; }
     QTimeLine cycle_{9000};
+    WallpaperSettings wallpaper_;
     GlassSettings glass_;
     Pattern pattern_ = Pattern::Ripple;
     bool paused_ = false;

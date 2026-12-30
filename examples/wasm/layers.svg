@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 440" stroke-linejoin="round">
+ <defs>
+  <path id="plate" d="M90 123 Q80 118 90 113 L270 23 Q280 18 290 23 L470 113 Q480 118 470 123 L290 213 Q280 218 270 213Z"/>
+  <path id="edge" d="M85 118 Q85 121 90 123 L270 213 Q280 218 290 213 L470 123 Q475 121 475 118 V132 Q475 135 470 137 L290 227 Q280 232 270 227 L90 137 Q85 135 85 132Z"/>
+  <pattern id="mesh" width="32" height="16" patternUnits="userSpaceOnUse"><path d="m0 0 32 16M32 0 0 16" stroke="#777" stroke-width=".65"/></pattern>
+  <path id="cross" d="M-6 0H6M0-6V6" stroke="#666"/>
+ </defs>
+ <g stroke="#aaa" stroke-dasharray="4 5"><path d="M85 118V330M475 118V330M280 20V425M36 142 356-18M524 142 204-18M30 280 350 440M530 280 210 440"/></g>
+ <use href="#cross" x="85" y="75"/><use href="#cross" x="475" y="75"/><use href="#cross" x="85" y="362"/><use href="#cross" x="475" y="362"/>
+ <g transform="translate(0 184)" stroke="#111">
+  <use href="#edge" fill="#111"/><use href="#plate" fill="#30302e"/><use href="#plate" fill="url(#mesh)"/>
+ </g>
+ <g transform="translate(0 92)" stroke="#242422" stroke-width="1.6">
+  <use href="#edge" fill="#d8d8d3"/><use href="#plate" fill="white"/>
+  <g transform="matrix(1 .5 -1 .5 280 27)" fill="#f6f6f4">
+   <rect x="10" y="8" width="162" height="166" rx="8"/>
+   <rect x="24" y="112" width="57" height="26" rx="13" fill="#222"/><circle cx="67" cy="125" r="9" fill="white"/>
+   <path d="M24 154H154" stroke-width="3"/><circle cx="100" cy="154" r="6" fill="white"/>
+   <path d="M96 124H155M26 92H155"/>
+   <rect x="120" y="30" width="36" height="44" rx="6" fill="#ff5727"/>
+  </g>
+ </g>
+ <g stroke="#74250c" stroke-width="1.5">
+  <use href="#edge" fill="#ca3811"/><use href="#plate" fill="#ff5828"/>
+ </g>
+ <g transform="matrix(1 .5 -1 .5 280 25)">
+  <rect x="9" y="9" width="168" height="168" rx="7" fill="none" stroke="#ffab8e"/>
+  <text x="90" y="115" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="78" letter-spacing="-6" font-weight="bold" fill="white">C++</text>
+ </g>
+</svg>

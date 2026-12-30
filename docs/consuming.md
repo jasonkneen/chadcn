@@ -1,4 +1,6 @@
-# Consuming shadcn-cpp
+# Consuming chadcn
+
+The [chadcn repository](https://github.com/jasonkneen/chadcn) retains the `shadcn` include paths, CMake package and C++ namespace.
 
 Use CMake 3.25+, Ninja and C++23. From the library root, choose one command.
 Each builds static archives, installs headers, licenses and CMake exports, then
@@ -97,6 +99,6 @@ for custom shaders, the native gallery and the WebAssembly build.
 - Transcript checkpoints retain a message count and token counters. Restore
   truncates subsequent messages and restores the counters. It preserves
   edits to earlier messages. Clear resets all counters and the context limit.
-  Tool approval requires a nonempty call ID in the ApprovalRequested state.
+  Tool approval requires a nonempty call ID in the ApprovalRequested state in the current step. Static and dynamic tool parts keep separate identities.
 - Recompile hosts against the current headers. The checkpoint record layout
   changed, and the static SDK does not promise binary compatibility.

@@ -699,6 +699,26 @@ private slots:
     }
 
     /// The text becomes working controls that react to real input.
+    void canvasStyleNamesPreserveExistingArtifacts() {
+        const struct { const char* current; const char* legacy; CanvasPreset preset; } styles[] = {
+            {"Essential", "shadcn", CanvasPreset::Essential},
+            {"Iris", "langflow", CanvasPreset::Iris},
+            {"Blueprint", "flowise", CanvasPreset::Blueprint},
+            {"Studio", "krea", CanvasPreset::Studio},
+            {"Circuit", "comfyui", CanvasPreset::Circuit},
+        };
+        for (const auto& style : styles) {
+            for (const auto* name : {style.current, style.legacy}) {
+                JsxPreview preview;
+                preview.setJsx(QStringLiteral("<Canvas preset='%1' />").arg(QString::fromLatin1(name)));
+                QVERIFY2(preview.error().isEmpty(), qPrintable(preview.error()));
+                const auto* canvas = preview.findChild<Canvas*>();
+                QVERIFY(canvas);
+                QCOMPARE(canvas->preset(), style.preset);
+            }
+        }
+    }
+
     void jsxPreviewShowsWorkingControls() {
         install(*qApp, Theme::neutral(ColorMode::Light), MotionPolicy::Reduced);
         JsxPreview jsx;

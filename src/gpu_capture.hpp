@@ -53,6 +53,7 @@ public:
     ~Device() override;
     QPaintEngine* paintEngine() const override;
     void start();
+    QSize recordedSize;
     List list;
 private:
     int metric(PaintDeviceMetric m) const override;

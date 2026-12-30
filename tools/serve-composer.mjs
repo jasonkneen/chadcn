@@ -24,11 +24,14 @@ await ensureWorkspace(workspace);
 
 const gallery = await realpath(new URL("../examples/wasm/", import.meta.url));
 const assets = new Set([
-  "/index.html", "/app.js", "/services.js", "/acp.js", "/cpp.js", "/wasi.js", "/compiler-worker.js",
+  "/gallery.html", "/landing.css", "/landing.js", "/layers.svg", "/dist/catalog.json",
+  "/index.html", "/app.js", "/demo-agent.js", "/services.js", "/acp.js", "/cpp.js", "/wasi.js", "/compiler-worker.js",
   "/dist/qt/qtloader.js", "/dist/qt/shadcn_gallery.js", "/dist/qt/shadcn_gallery.wasm",
   "/dist/ftlc.wasm", "/dist/library.json", "/dist/shadcn_demo.wasm",
 ]);
 const mime = {
+  ".css": "text/css; charset=utf-8",
+  ".svg": "image/svg+xml",
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
   ".json": "application/json; charset=utf-8",
@@ -59,7 +62,7 @@ const server = createServer(async (req, res) => {
       const html = await readFile(file, "utf8");
       // Fragments stay in the browser. Set the default before app.js reads it.
       const route = '<script>if (!location.hash) history.replaceState(null, "", "#agent-composer");</script>';
-      return res.end(html.replace("</head>", `${route}</head>`));
+      return res.end(html.replace("<head>", `<head>${route}`));
     }
     await pipeline(createReadStream(file), res);
   } catch {

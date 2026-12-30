@@ -266,8 +266,8 @@ private slots:
         restored.setMinimapVisible(true);
         showCanvas(restored);
         QVERIFY(restored.isMinimapVisible());
-        for (auto preset : {CanvasPreset::Langflow, CanvasPreset::Flowise, CanvasPreset::Krea,
-                            CanvasPreset::ComfyUI, CanvasPreset::Shadcn}) {
+        for (auto preset : {CanvasPreset::Iris, CanvasPreset::Blueprint, CanvasPreset::Studio,
+                            CanvasPreset::Circuit, CanvasPreset::Essential}) {
             restored.setPreset(preset);
             QCOMPARE(restored.preset(), preset);
             QVERIFY(!restored.grab().isNull());

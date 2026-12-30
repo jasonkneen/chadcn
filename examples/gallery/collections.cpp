@@ -24,13 +24,13 @@ struct Entry {
     QWidget* (*create)(const QString&, QWidget*);
 };
 constexpr Entry entries[] = {
-    {"schema-builder", "JSON Schema Builder", "Chadcn", "studio_blocks", studioBlocks},
-    {"ai-chat-bar", "AI Chat Bar", "Chadcn", "studio_blocks", studioBlocks},
-    {"ai-todo-list", "AI Todo List", "Chadcn", "studio_blocks", studioBlocks},
-    {"crm-pipeline", "CRM Pipeline", "Chadcn", "business", business},
-    {"mail-workspace", "Mail Workspace", "Chadcn", "business", business},
-    {"motion-effects", "Motion Effects", "Chadcn · Magic UI", "effects", effects},
-    {"command-menu", "Command Menu", "Chadcn · Blocks", "effects", effects},
+    {"schema-builder", "JSON Schema Builder", "chadcn", "studio_blocks", studioBlocks},
+    {"ai-chat-bar", "AI Chat Bar", "chadcn", "studio_blocks", studioBlocks},
+    {"ai-todo-list", "AI Todo List", "chadcn", "studio_blocks", studioBlocks},
+    {"crm-pipeline", "CRM Pipeline", "chadcn", "business", business},
+    {"mail-workspace", "Mail Workspace", "chadcn", "business", business},
+    {"motion-effects", "Motion Effects", "chadcn · Magic UI", "effects", effects},
+    {"command-menu", "Command Menu", "chadcn · Blocks", "effects", effects},
     {"agent-lanes", "Agent Lanes", "AffectUI", "agent_controls", agentControls},
     {"autonomy-dial", "Autonomy Dial", "AffectUI", "agent_controls", agentControls},
     {"decision-inbox", "Decision Inbox", "AffectUI", "agent_controls", agentControls},

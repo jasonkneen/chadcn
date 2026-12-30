@@ -59,6 +59,14 @@ ColorMode mode() {
     return style ? style->theme().mode() : ColorMode::Light;
 }
 
+int contentWidth(int width) {
+#ifdef Q_OS_WASM
+    return std::clamp(qRound(width * .9), 1, 1160);
+#else
+    return std::clamp(width - 40, 1, 1120);
+#endif
+}
+
 // The page beneath the toolbar uses a single vertical scrollbar. In particular
 // an inactive or tall demo must not force the other pages to its width/height.
 class PageViewport final : public QScrollArea {
@@ -107,7 +115,7 @@ private:
             resizing_ = false;
             return;
         }
-        const int w = std::clamp(total - 40, 1, 1120);
+        const int w = contentWidth(total);
         // Some child layouts reflow at a width breakpoint in resizeEvent.
         if (body_->width() != w) body_->resize(w, body_->height());
         const int wanted = body_->hasHeightForWidth() ? body_->heightForWidth(w) : body_->sizeHint().height();
@@ -130,8 +138,17 @@ public:
         column->setSpacing(16);
         column->setSizeConstraint(QLayout::SetNoConstraint);
         auto* row = new QHBoxLayout;
-        auto* title = label(this, tr("Components"), 20, QFont::DemiBold);
-        row->addWidget(title);
+#ifdef Q_OS_WASM
+        title_ = label(this, {}, 32, QFont::Bold);
+        title_->setWordWrap(true);
+        auto font = title_->font();
+        font.setLetterSpacing(QFont::AbsoluteSpacing, -1.2);
+        title_->setFont(font);
+        column->addWidget(title_);
+        row->addWidget(label(this, tr("Preview"), 14, QFont::DemiBold));
+#else
+        row->addWidget(label(this, tr("Components"), 20, QFont::DemiBold));
+#endif
         row->addStretch();
         picker_ = new SearchSelect(this);
         picker_->setObjectName("componentPicker");
@@ -158,11 +175,17 @@ public:
         if (name == displayed_) return;
         displayed_ = name;
         picker_->setValue(name);
+#ifdef Q_OS_WASM
+        title_->setText(titleCase(name));
+#endif
         auto* body = demo(name, holder_);
         holder_->setWidget(body);
         holder_->setFixedHeight(std::clamp(body->sizeHint().height(), 480, 780));
     }
 private:
+#ifdef Q_OS_WASM
+    QLabel* title_;
+#endif
     SearchSelect* picker_;
     QScrollArea* holder_;
     QString displayed_;
@@ -175,7 +198,7 @@ class GalleryWindow final : public QWidget {
 public:
     GalleryWindow() {
         setObjectName("gallery");
-        setWindowTitle("shadcn-cpp");
+        setWindowTitle("chadcn");
         auto* column = new QVBoxLayout(this);
         column->setContentsMargins(0, 0, 0, 0);
         column->setSpacing(0);
@@ -185,7 +208,20 @@ public:
         auto* row = new QHBoxLayout(header);
         row->setContentsMargins(20, 0, 20, 0);
         row->setSpacing(10);
-        auto* brand = label(header, "shadcn-cpp", 16, QFont::DemiBold);
+#ifdef Q_OS_WASM
+        headerRow_ = row;
+        header->setFixedHeight(72);
+        auto* marker = new QWidget(header);
+        marker->setFixedSize(8, 8);
+        marker->setStyleSheet("background-color: #f44d20");
+        row->addWidget(marker);
+        auto* brand = label(header, tr("LIVE DEMO"), 11, QFont::Bold);
+        auto type = brand->font();
+        type.setLetterSpacing(QFont::AbsoluteSpacing, 1.5);
+        brand->setFont(type);
+#else
+        auto* brand = label(header, "chadcn", 16, QFont::DemiBold);
+#endif
         row->addWidget(brand);
 #ifdef Q_OS_WASM
         build_ = new Badge(QStringLiteral("Qt %1 · C++23 · WebAssembly").arg(qVersion()), header);
@@ -222,7 +258,9 @@ public:
         mode_->setIconSize({16, 16});
         row->addWidget(mode_);
         column->addWidget(header);
+#ifndef Q_OS_WASM
         column->addWidget(new Separator(Qt::Horizontal, this));
+#endif
 
         nav_ = new QWidget(this);
         nav_->setFixedHeight(74);
@@ -243,7 +281,12 @@ public:
             tabs_->button(dest.value)->setObjectName("tab-" + dest.value);
         }
         compact_->setOptions(destinations);
+#ifdef Q_OS_WASM
+        // Browser links provide native URL, keyboard and open-in-new-tab behavior.
+        nav_->hide();
+#else
         column->addWidget(nav_);
+#endif
         pages_ = new QStackedWidget(this);
         pages_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
         column->addWidget(pages_, 1);
@@ -304,21 +347,26 @@ public:
         view->top();
         if (slug == "studio") QTimer::singleShot(0, view, [view] { view->verticalScrollBar()->setValue(view->verticalScrollBar()->maximum()); });
         setProperty("currentPage", slug);
-        setWindowTitle(tabs_->button(page)->accessibleName() + QStringLiteral(" · shadcn-cpp"));
+        setWindowTitle(tabs_->button(page)->accessibleName() + QStringLiteral(" · chadcn"));
 #ifdef Q_OS_WASM
-        emscripten::val::module_property("routeChanged")(slug.toStdString());
+        emscripten::val::module_property("routeChanged")(slug.toStdString(), page.toStdString());
 #endif
     }
 protected:
     void resizeEvent(QResizeEvent* event) override {
         QWidget::resizeEvent(event);
         const int w = event->size().width();
-        const int bodyWidth = std::clamp(w - 40, 1, 1120);
+        const int bodyWidth = contentWidth(w);
+#ifdef Q_OS_WASM
+        const int gutter = (w - bodyWidth) / 2;
+        headerRow_->setContentsMargins(gutter, 0, gutter, 0);
+#else
         const bool compact = bodyWidth < tabs_->sizeHint().width();
         tabs_->setVisible(!compact);
         compact_->setVisible(compact);
         tabs_->setGeometry((w - bodyWidth) / 2, 20, tabs_->sizeHint().width(), 36);
         compact_->setGeometry((w - bodyWidth) / 2, 20, bodyWidth, 34);
+#endif
         caption_->setVisible(w >= 480);
         build_->setVisible(w >= 710);
         theme_->setFixedWidth(w < 360 ? 104 : 120);
@@ -372,6 +420,9 @@ private:
             tr("Write C++23 or ask an agent to help. Compile and run it locally as WebAssembly."), studioPage(apps), "studio"));
         return apps;
     }
+#ifdef Q_OS_WASM
+    QHBoxLayout* headerRow_;
+#endif
     QLabel* caption_;
     Badge* build_;
     SettingsSelect* theme_;
@@ -420,7 +471,14 @@ QWidget* section(QWidget* parent, const QString& title, const QString& descripti
     header->setSpacing(12);
     auto* copy = new QVBoxLayout;
     copy->setSpacing(2);
+#ifdef Q_OS_WASM
+    auto* heading = label(wrapper, title, 23, QFont::Bold);
+    auto font = heading->font();
+    font.setLetterSpacing(QFont::AbsoluteSpacing, -.7);
+    heading->setFont(font);
+#else
     auto* heading = label(wrapper, title, 18, QFont::DemiBold);
+#endif
     heading->setWordWrap(true);
     copy->addWidget(heading);
     if (!description.isEmpty()) {

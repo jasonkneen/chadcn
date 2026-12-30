@@ -56,6 +56,7 @@ Dialog::Dialog(QWidget* parent)
     setModal(true);
     setSizeGripEnabled(false);
     panel_->setObjectName("shadcnDialogPanel");
+    panel_->installEventFilter(this);
     panel_->setGraphicsEffect(opacity_);
     panelLayout_->setContentsMargins(0, 0, 0, 0);
     panelLayout_->setSpacing(16);
@@ -157,9 +158,14 @@ void Dialog::fitOwner() {
     }
     arrangePanel();
 }
+int Dialog::panelHeightForWidth(int width) const {
+    // A width-constrained panel can wrap labels and stack controls below them.
+    // Let the frame account for its own borders when measuring the layout.
+    return std::max(panel_->sizeHint().height(), panel_->heightForWidth(width));
+}
 QRect Dialog::panelGeometry() const {
     const int w = std::min(contentWidth_, std::max(1, width() - 32));
-    const int h = std::min(std::max(120, panel_->sizeHint().height()), std::max(1, height() - 32));
+    const int h = std::min(std::max(120, panelHeightForWidth(w)), std::max(1, height() - 32));
     return {(width() - w) / 2, (height() - h) / 2, w, h};
 }
 void Dialog::arrangePanel() {
@@ -284,6 +290,8 @@ void Dialog::changeEvent(QEvent* event) {
 bool Dialog::eventFilter(QObject* object, QEvent* event) {
     if (object == owner_ && (event->type() == QEvent::Resize || event->type() == QEvent::Move))
         fitOwner();
+    if (object == panel_ && event->type() == QEvent::LayoutRequest && isVisible())
+        arrangePanel();
     return QDialog::eventFilter(object, event);
 }
 
@@ -317,7 +325,7 @@ void Sheet::setSide(Side side) {
 QRect Sheet::panelGeometry() const {
     const int w = std::min(contentWidth_, std::max(1, width() * 3 / 4));
     const int h =
-        std::min(std::max(200, panel_->sizeHint().height()), std::max(1, height() * 4 / 5));
+        std::min(std::max(200, panelHeightForWidth(width())), std::max(1, height() * 4 / 5));
     switch (side_) {
     case Side::Left:
         return {0, 0, w, height()};

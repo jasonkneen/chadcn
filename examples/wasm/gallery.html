@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>chadcn · Qt WebAssembly</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23fa5023' d='M1 9 16 1l15 8-15 8z'/%3E%3Cpath fill='%23222220' d='m1 13 15 8 15-8v5l-15 8-15-8zm0 9 15 8 15-8v3l-15 8-15-8z'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="landing.css" />
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+      }
+      body {
+        display: flex;
+        flex-direction: column;
+        background: #fff;
+        --paper: #f8f8f5;
+        --muted: #575753;
+      }
+      body[data-mode="dark"] {
+        background: #171717;
+        --ink: #fafaf8;
+        --line: #393937;
+        --paper: #20201f;
+        --muted: #c4c4bd;
+        --orange: #ff7046;
+      }
+      .brand svg {
+        fill: currentColor;
+      }
+      header {
+        flex: none;
+      }
+      nav .launch {
+        background: transparent;
+      }
+      .categories {
+        background: var(--paper);
+        border-block: 1px solid var(--line);
+      }
+      .categories .wrap {
+        display: flex;
+        align-items: stretch;
+        height: 53px;
+        gap: 28px;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      .categories a {
+        display: flex;
+        align-items: center;
+        flex: none;
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--muted);
+        position: relative;
+      }
+      .categories a:hover,
+      .categories [aria-current] {
+        color: var(--ink);
+      }
+      .categories [aria-current] {
+        font-weight: 650;
+      }
+      .categories [aria-current]::after {
+        content: "";
+        background: var(--orange);
+        height: 3px;
+        position: absolute;
+        inset: auto 0 0;
+      }
+      .categories a:focus-visible {
+        outline-offset: -3px;
+      }
+      #gallery {
+        /* Confine Qt window stacking to the gallery, below sandboxed program output. */
+        isolation: isolate;
+        flex: 1;
+        min-height: 0;
+        width: 100%;
+        overflow: hidden;
+        position: relative;
+      }
+      #status {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        justify-items: center;
+        align-content: center;
+        gap: 16px;
+        padding: 24px;
+        text-align: center;
+        background: var(--paper);
+      }
+      #status img {
+        width: 140px;
+      }
+      #status[hidden] {
+        display: none;
+      }
+      .stage {
+        position: relative;
+        flex: 1;
+        display: flex;
+        min-height: 0;
+      }
+      iframe {
+        z-index: 1;
+        position: fixed;
+        border: 0;
+        background: white;
+      }
+      .categories select,
+      .categories .meta {
+        display: none;
+      }
+      @media (max-width: 1130px) {
+        .categories .wrap {
+          height: 48px;
+          gap: 16px;
+          align-items: center;
+        }
+        .categories a {
+          display: none;
+        }
+        .categories .meta {
+          display: block;
+          color: var(--muted);
+          font-size: 11px;
+        }
+        .categories select {
+          display: block;
+          background: transparent;
+          border: none;
+          color: var(--ink);
+          font:
+            600 14px system-ui,
+            sans-serif;
+          padding: 6px;
+          text-align: right;
+        }
+        body[data-mode="dark"] select {
+          color-scheme: dark;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <a class="brand" href="./"
+          ><svg viewBox="0 0 32 32" width="31" aria-hidden="true">
+            <path fill="#fa5023" d="M1 9 16 1l15 8-15 8z" />
+            <path d="m1 13 15 8 15-8v5l-15 8-15-8zm0 9 15 8 15-8v3l-15 8-15-8z" /></svg
+          >chadcn</a
+        >
+        <nav aria-label="Site">
+          <a class="launch" href="./#demos">← All demos</a>
+          <a href="./#install">Get started</a>
+        </nav>
+      </div>
+      <div class="categories">
+        <div class="wrap" role="navigation" aria-label="Gallery pages">
+          <span class="meta">GALLERY</span>
+          <select id="page-picker" aria-label="Gallery page"></select>
+          <a href="#components">Components</a>
+          <a href="#elements">AI Elements</a>
+          <a href="#blocks">Blocks</a>
+          <a href="#collections">Collections</a>
+          <a href="#workflow">Workflow</a>
+          <a href="#werk">Werk</a>
+          <a href="#apps">Apps</a>
+          <a href="#agent-composer">Agent Composer</a>
+          <a href="#chat">Transcript</a>
+          <a href="#themes">Themes &amp; Core</a>
+        </div>
+      </div>
+    </header>
+    <main class="stage">
+      <div id="gallery"></div>
+      <div id="status" role="status">
+        <img src="layers.svg" alt="" />
+        <div class="meta"><i></i> LOADING GALLERY</div>
+      </div>
+    </main>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

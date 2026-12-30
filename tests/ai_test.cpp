@@ -291,6 +291,94 @@ private slots:
     // left untouched once later chunks move on to a new segment, and the
     // final rendered result for a reply streamed in arbitrary chunk sizes
     // must match one-shot setMarkdown() on the same full text.
+    void transcriptTypographyKeepsBodyScaleAcrossListsAndHeadings() {
+        AssistantMessage msg;
+        msg.setProperty("shadcnTranscriptTypography", true);
+        auto font = msg.font();
+        font.setPixelSize(14);
+        msg.setFont(font);
+        const auto source = QStringLiteral("# Primary\n\n## Secondary\n\n### Tertiary\n\nParagraph\n\n- **Entry** with `sample.cpp`");
+        for (const auto c : source) msg.appendText(QString(c));
+        auto pixels = [&](const QString& word) {
+            for (auto* label : msg.findChildren<QLabel*>()) {
+                if (label->textFormat() != Qt::RichText) continue;
+                QTextDocument doc;
+                doc.setDefaultFont(label->font());
+                doc.setHtml(label->text());
+                const auto found = doc.find(word);
+                if (!found.isNull()) return found.charFormat().font().resolve(doc.defaultFont()).pixelSize();
+            }
+            return -1;
+        };
+        QCOMPARE(pixels("Primary"), 18);
+        QCOMPARE(pixels("Secondary"), 16);
+        QCOMPARE(pixels("Tertiary"), 15);
+        QCOMPARE(pixels("Paragraph"), 14);
+        QCOMPARE(pixels("Entry"), 14);
+        QCOMPARE(pixels("sample.cpp"), 14);
+        AssistantMessage complete;
+        complete.setProperty("shadcnTranscriptTypography", true);
+        complete.setFont(font);
+        complete.setMarkdown(source);
+        QCOMPARE(assistantMessageProseHtml(msg), assistantMessageProseHtml(complete));
+        msg.setProperty("shadcnInlineCodePixels", 12);
+        msg.setProperty("shadcnLineHeightPercent", 130);
+        msg.refreshTypography();
+        QCOMPARE(pixels("sample.cpp"), 12);
+        QCOMPARE(pixels("Entry"), 14);
+        QTextDocument formatted;
+        formatted.setHtml(assistantMessageProseHtml(msg));
+        QCOMPARE(formatted.find("Paragraph").blockFormat().lineHeight(), 130.0);
+        QCOMPARE(formatted.find("Entry").blockFormat().lineHeight(), 130.0);
+    }
+
+    void transcriptKeepsCompletedListsBetweenStreamingUpdates() {
+        QScrollArea area;
+        area.setWidgetResizable(true);
+        area.setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
+        auto* page = new QWidget;
+        page->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Ignored);
+        auto* rows = new QVBoxLayout(page);
+        auto* turn = new QWidget;
+        auto* content = new QVBoxLayout(turn);
+        auto* msg = new AssistantMessage;
+        msg->setProperty("shadcnTranscriptTypography", true);
+        msg->setActionsVisible(false);
+        msg->setMarkdown("# Title\n\n- One\n- Two\n- Three\n- Four\n- Five\n\n## Stable\n\n- First");
+        content->addWidget(msg);
+        rows->addWidget(turn, 0, Qt::AlignTop);
+        rows->addStretch();
+        area.setWidget(page);
+        area.resize(380, 172);
+        area.show();
+        QCoreApplication::processEvents();
+        auto find = [&](const QString& word) -> QLabel* {
+            for (auto* label : msg->findChildren<QLabel*>())
+                if (label->textFormat() == Qt::RichText && label->text().contains(word)) return label;
+            return nullptr;
+        };
+        auto* heading = find("Stable");
+        auto* list = find("Five");
+        QVERIFY(heading && list);
+        const int top = heading->mapTo(msg, QPoint()).y();
+        const int firstHeight = list->heightForWidth(list->width());
+        const int initialRange = area.verticalScrollBar()->maximum();
+        for (int i = 0; i < 8; ++i) {
+            msg->appendText(QStringLiteral("\n- **Item %1** · additional text that wraps onto another line").arg(i));
+            // Check before Qt drains the next set of posted LayoutRequests.
+            // Waiting for the settled state alone hid a one-frame clip.
+            QCOMPARE(heading->mapTo(msg, QPoint()).y(), top);
+            QCOMPARE(list->height(), firstHeight);
+            auto* tail = find("additional text");
+            QVERIFY(tail);
+            QVERIFY(tail->height() >= tail->heightForWidth(tail->width()));
+            QVERIFY(tail->mapTo(msg, QPoint()).y() + tail->height() <= msg->height());
+            QCoreApplication::processEvents();
+            QCOMPARE(heading->mapTo(msg, QPoint()).y(), top);
+        }
+        QVERIFY(area.verticalScrollBar()->maximum() > initialRange);
+    }
+
     void assistantMessageStreamingMatchesOneShotAndReusesFinishedWidgets() {
         auto codeBlocksOf = [](const QObject& msg) {
             QList<QPair<QString, QString>> out;

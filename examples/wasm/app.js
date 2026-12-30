@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
-// Qt owns the complete UI. JavaScript handles only loading, history, browser
+// Qt owns the demos. JavaScript handles site navigation, loading, history, browser
 // services and the sandbox for *generated* HTML and SVG documents.
+import { galleryAgents, openGalleryAgent } from "./demo-agent.js";
 import { createServices } from "./services.js";
 
 const dist = new URL("./dist/qt/", import.meta.url);
@@ -8,6 +9,10 @@ const screen = document.getElementById("gallery");
 const status = document.getElementById("status");
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
 const frames = new Map();
+const categories = document.querySelectorAll(".categories a");
+const picker = document.getElementById("page-picker");
+for (const link of categories) picker.add(new Option(link.textContent, link.hash));
+picker.addEventListener("change", () => { location.hash = picker.value; });
 let app;
 
 function script(file) {
@@ -42,6 +47,7 @@ function positionDocument(id, x, y, width, height, left, top, w, h) {
   if (!frame) return;
   frame.hidden = !w || !h;
   if (frame.hidden) return;
+  // Qt mapToGlobal already includes the page header in its viewport coordinates.
   Object.assign(frame.style, {
     left: `${x}px`, top: `${y}px`, width: `${width}px`, height: `${height}px`,
     clipPath: `inset(${top}px ${width - left - w}px ${height - top - h}px ${left}px)`,
@@ -54,7 +60,7 @@ const pending = [];
 const services = createServices((...args) => {
   if (app) app.receive(...args);
   else pending.push(args);
-});
+}, { list: galleryAgents, open: openGalleryAgent });
 
 function stop(message) {
   services.dispose();
@@ -75,7 +81,17 @@ async function start() {
     serviceRequest: services.request,
     releaseRequest: services.release,
     loadDocument, removeDocument, positionDocument,
-    routeChanged(slug) {
+    routeChanged(slug, page) {
+      picker.value = "#" + page;
+      for (const link of categories) {
+        if (link.hash === "#" + page) {
+          link.setAttribute("aria-current", "page");
+          if (link.offsetWidth) link.scrollIntoView({ block: "nearest", inline: "nearest" });
+          document.title = link.textContent + " · chadcn";
+        } else {
+          link.removeAttribute("aria-current");
+        }
+      }
       if (route() !== slug) history.pushState(null, "", `#${slug}`);
       screen.dataset.page = slug;
     },
@@ -92,6 +108,7 @@ async function start() {
   for (const args of pending.splice(0)) app.receive(...args);
   status.hidden = true;
   window.addEventListener("hashchange", () => app.navigate(route()));
+  if (screen.dataset.page !== route()) app.navigate(route());
   motion.addEventListener("change", () => app.setReducedMotion(motion.matches));
   window.addEventListener("pagehide", event => { if (!event.persisted) services.dispose(); });
 }

@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "pinned_at": "2026-12-27",
+  "pinned_at": "2026-12-29",
   "upstreams": {
     "shadcn": {
       "repo": "shadcn-ui/ui",
       "branch": "main",
-      "sha": "7d685c2",
+      "sha": "00d00f6",
       "ui_path": "apps/v4/registry/bases/radix/ui",
       "ai_elements_docs_path": "apps/v4/content/docs/ai-elements/radix",
       "utils_path": "apps/v4/content/docs/utils"
@@ -19,7 +19,7 @@
     "ai_sdk": {
       "repo": "vercel/ai",
       "branch": "main",
-      "sha": "09efe89",
+      "sha": "f403178",
       "ui_path": "packages/ai/src/ui"
     }
   },

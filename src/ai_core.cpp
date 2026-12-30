@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Design source: vercel/ai @ 09efe89 (packages/ai/src/ui/ui-messages.ts, chat.ts).
+// Design source: vercel/ai @ f403178 (packages/ai/src/ui/ui-messages.ts, chat.ts, process-ui-message-stream.ts).
 #include <shadcn/ai_core.hpp>
 
 #include <algorithm>
@@ -85,34 +85,54 @@ void ChatTranscript::appendReasoningDelta(std::string_view messageId, std::strin
     msg->parts.push_back(std::move(part));
 }
 
+void ChatTranscript::indexTools(const UIMessage& message) {
+    const auto index = static_cast<std::size_t>(&message - messages_.data());
+    if (indexedMessage_ == index) return;
+    tools_.clear();
+    for (std::size_t i = message.parts.size(); i > 0; --i) {
+        const auto& part = message.parts[i - 1];
+        if (part.kind == UIMessagePartKind::StepStart) break;
+        if (part.toolCallId.empty()) continue;
+        if (part.kind == UIMessagePartKind::Tool) tools_[part.toolCallId].fixed = i - 1;
+        if (part.kind == UIMessagePartKind::DynamicTool) tools_[part.toolCallId].dynamic = i - 1;
+    }
+    indexedMessage_ = index;
+}
+
 void ChatTranscript::upsertToolPart(std::string_view messageId, UIMessagePart part) {
     auto* msg = findMessage(messageId);
     if (!msg) return;
     if (part.kind != UIMessagePartKind::DynamicTool) part.kind = UIMessagePartKind::Tool;
-    for (auto& existing : msg->parts) {
-        if ((existing.kind == UIMessagePartKind::Tool ||
-             existing.kind == UIMessagePartKind::DynamicTool) &&
-            !part.toolCallId.empty() && existing.toolCallId == part.toolCallId) {
-            existing = std::move(part);
-            return;
-        }
+    if (part.toolCallId.empty()) {
+        msg->parts.push_back(std::move(part));
+        return;
     }
-    msg->parts.push_back(std::move(part));
+    indexTools(*msg);
+    auto& positions = tools_[part.toolCallId];
+    auto& index = part.kind == UIMessagePartKind::Tool ? positions.fixed : positions.dynamic;
+    if (index == std::string::npos) {
+        msg->parts.push_back(std::move(part));
+        index = msg->parts.size() - 1;
+    } else {
+        msg->parts[index] = std::move(part);
+    }
 }
 
 bool ChatTranscript::respondToolApproval(std::string_view messageId, std::string_view toolCallId,
                                          bool approved) {
     auto* msg = findMessage(messageId);
     if (!msg || toolCallId.empty()) return false;
-    for (auto& part : msg->parts) {
-        if ((part.kind == UIMessagePartKind::Tool ||
-             part.kind == UIMessagePartKind::DynamicTool) &&
-            part.toolCallId == toolCallId && part.toolState == ToolUIPartState::ApprovalRequested) {
-            part.approvalGranted = approved;
-            part.toolState = approved ? ToolUIPartState::ApprovalResponded
-                                      : ToolUIPartState::OutputDenied;
-            return true;
-        }
+    indexTools(*msg);
+    const auto found = tools_.find(std::string(toolCallId));
+    if (found == tools_.end()) return false;
+    for (auto index : {found->second.fixed, found->second.dynamic}) {
+        if (index == std::string::npos) continue;
+        auto& part = msg->parts[index];
+        if (part.toolState != ToolUIPartState::ApprovalRequested) continue;
+        part.approvalGranted = approved;
+        part.toolState = approved ? ToolUIPartState::ApprovalResponded
+                                  : ToolUIPartState::OutputDenied;
+        return true;
     }
     return false;
 }
@@ -126,6 +146,8 @@ bool ChatTranscript::restoreCheckpoint(std::string_view id) {
         if (checkpoints_[i].id == id) {
             const auto keep = std::min(checkpoints_[i].messageIndex, messages_.size());
             messages_.resize(keep);
+            indexedMessage_ = std::string::npos;
+            tools_.clear();
             usage_ = checkpoints_[i].usage;
             checkpoints_.resize(i + 1);
             status_ = ChatStatus::Ready;
@@ -138,6 +160,8 @@ bool ChatTranscript::restoreCheckpoint(std::string_view id) {
 
 void ChatTranscript::clear() {
     messages_.clear();
+    indexedMessage_ = std::string::npos;
+    tools_.clear();
     checkpoints_.clear();
     usage_ = {};
     lastError_.clear();

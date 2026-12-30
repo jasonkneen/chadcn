@@ -59,7 +59,7 @@ inline std::string edge(std::string_view source, std::string_view target, std::s
     return "<Edge source=\"" + attribute(source) + "\" target=\"" + attribute(target) +
         "\" label=\"" + attribute(label) + "\" />";
 }
-inline std::string canvas(std::string_view children = {}, int height = 360, std::string_view preset = "shadcn") {
+inline std::string canvas(std::string_view children = {}, int height = 360, std::string_view preset = "essential") {
     return "<Canvas height=\"" + std::to_string(height) + "\" preset=\"" + attribute(preset) + "\">" +
         std::string(children) + "</Canvas>";
 }

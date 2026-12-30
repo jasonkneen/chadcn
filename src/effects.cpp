@@ -137,6 +137,11 @@ AnimatedBackdrop::AnimatedBackdrop(QWidget* parent) : QWidget(parent) {
     cycle_.setUpdateInterval(33);
     connect(&cycle_, &QTimeLine::valueChanged, this, [this] {
 #ifdef SHADCN_GPU_HOOKS
+        if (isWallpaper()) {
+            if (!detail::gpu::tick(*this, float(36 * cycle_.currentValue())) &&
+                !detail::gpu::available(*this) && isAnimating()) cycle_.setPaused(true);
+            return;
+        }
         if (detail::gpu::tick(*this)) return;
 #endif
         update();
@@ -145,6 +150,28 @@ AnimatedBackdrop::AnimatedBackdrop(QWidget* parent) : QWidget(parent) {
     detail::gpu::add(*this, detail::gpu::Kind::Backdrop, [this](cpp3::ui::Frame& frame) {
         const auto& theme = themeFor(*this);
         const auto color = [&](Role role) { return detail::gpu::rgba(ink(theme, role)); };
+        if (isWallpaper()) {
+            using namespace detail::gpu;
+            const auto& settings = wallpaper_;
+            const auto pick = [&](const QColor& value, Role fallback) {
+                return value.isValid() ? rgba(value) : color(fallback);
+            };
+            const auto paper = pick(settings.background, Role::Background);
+#ifdef CPP3_UI_WALLPAPER
+            using Wallpaper = cpp3::ui::Wallpaper;
+            const auto pattern = pattern_ == Pattern::LiquidGlass ? Wallpaper::LiquidGlass :
+                pattern_ == Pattern::Contour ? Wallpaper::Contour :
+                pattern_ == Pattern::Halftone ? Wallpaper::Halftone : Wallpaper::Aurora;
+            frame.setSeconds(float(36 * cycle_.currentValue()));
+            frame.wallpaper(box(rect()),float(settings.radius),pattern,paper,
+                            pick(settings.first,Role::Chart1),pick(settings.second,Role::Chart2),
+                            pick(settings.third,Role::Primary),float(settings.intensity),
+                            float(settings.scale),float(settings.quietCenter),float(settings.grain));
+#else
+            frame.rectangle(box(rect()),float(settings.radius),paper);
+#endif
+            return;
+        }
         if (pattern_ == Pattern::Glass) {
             using namespace detail::gpu;
             const auto panel = glassPanel(size(), theme, glass_);
@@ -172,8 +199,30 @@ QSize AnimatedBackdrop::sizeHint() const {
 }
 
 void AnimatedBackdrop::setPattern(Pattern pattern) {
+    if (pattern_ == pattern) return;
     pattern_ = pattern;
-    update();
+    syncMotion();
+}
+
+void AnimatedBackdrop::setProgress(double fraction) {
+    if (!std::isfinite(fraction)) return;
+    cycle_.setCurrentTime(qRound(std::clamp(fraction,0.,1.) * cycle_.duration()));
+}
+
+void AnimatedBackdrop::setWallpaperSettings(WallpaperSettings settings) {
+    const auto limit = [&](double WallpaperSettings::*field, double low, double high) {
+        auto& value = settings.*field;
+        value = std::isfinite(value) ? std::clamp(value, low, high) : wallpaper_.*field;
+    };
+    limit(&WallpaperSettings::intensity, 0, 1);
+    limit(&WallpaperSettings::rate, 0, 3);
+    limit(&WallpaperSettings::scale, .35, 2.5);
+    limit(&WallpaperSettings::quietCenter, 0, 1);
+    limit(&WallpaperSettings::grain, 0, 12);
+    limit(&WallpaperSettings::radius, 0, 64);
+    if (wallpaper_ == settings) return;
+    wallpaper_ = settings;
+    if (isWallpaper()) syncMotion();
 }
 
 void AnimatedBackdrop::setGlassSettings(GlassSettings settings) {
@@ -202,9 +251,29 @@ void AnimatedBackdrop::setPaused(bool paused) {
 }
 
 void AnimatedBackdrop::syncMotion() {
-    const bool run = !paused_ && motionAllowed(*this);
+    bool run = !paused_ && motionAllowed(*this);
+    int duration = 9000;
+    if (isWallpaper()) {
+        duration = qRound(36000 / std::max(.01,wallpaper_.rate));
+#ifdef CPP3_UI_WALLPAPER
+        run = run && wallpaper_.rate > 0 && wallpaper_.intensity > 0 &&
+              detail::gpu::available(*this);
+#else
+        run = false;
+#endif
+    }
+    if (cycle_.duration() != duration) {
+        const auto phase = cycle_.currentValue();
+        cycle_.setDuration(duration);
+        cycle_.setCurrentTime(qRound(phase * duration));
+    }
     if (run && cycle_.state() == QTimeLine::NotRunning) cycle_.start();
     else if (run != isAnimating()) cycle_.setPaused(!run);
+    if (isWallpaper()) {
+#ifdef SHADCN_GPU_HOOKS
+        if (detail::gpu::tick(*this)) return;
+#endif
+    }
     update();
 }
 
@@ -218,6 +287,27 @@ void AnimatedBackdrop::paintEvent(QPaintEvent*) {
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing);
     const auto& theme = themeFor(*this);
+    if (isWallpaper()) {
+        // Retain an intentional static palette if graphics acceleration is unavailable.
+        const auto& s = wallpaper_;
+        const auto paper = s.background.isValid() ? s.background : ink(theme,Role::Background);
+        const auto tinted = [&](const QColor& tone, Role role) {
+            const auto color = tone.isValid() ? tone : ink(theme,role);
+            const float k = float(s.intensity * .24);
+            return QColor::fromRgbF(std::lerp(paper.redF(),color.redF(),k),
+                                    std::lerp(paper.greenF(),color.greenF(),k),
+                                    std::lerp(paper.blueF(),color.blueF(),k),paper.alphaF());
+        };
+        QLinearGradient wash(0,0,width(),height());
+        wash.setColorAt(0,tinted(s.first,Role::Chart1));
+        wash.setColorAt(.46,paper);
+        wash.setColorAt(.64,paper);
+        wash.setColorAt(1,tinted(s.second,Role::Chart2));
+        p.setPen(Qt::NoPen);
+        p.setBrush(wash);
+        p.drawRoundedRect(QRectF(rect()),s.radius,s.radius);
+        return;
+    }
     const auto box = QRectF(rect()).adjusted(.5, .5, -.5, -.5);
     QPainterPath frame;
     frame.addRoundedRect(box, theme.radius(), theme.radius());

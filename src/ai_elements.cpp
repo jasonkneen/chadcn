@@ -20,6 +20,7 @@
 #include <QPainterPath>
 #include <QPointer>
 #include <QRegularExpression>
+#include <QScrollArea>
 #include <QScrollBar>
 #include <QTextDocument>
 #include <QTextTable>
@@ -141,7 +142,14 @@ QString renderProseMarkdown(const QString& source, const QWidget& owner) {
     static constexpr std::array<int, 6> headingPixels{30, 24, 20, 18, 16, 14};
     const int bodyPixels = owner.font().pixelSize();
     const auto scale = bodyPixels > 0 ? bodyPixels / 14.0 : 1.0;
-    const bool compactLists = owner.property("shadcnCompactLists").toBool();
+    // Opt in per message. Transcript headings fit a dense reading column
+    // while standalone messages keep the upstream document typography.
+    const bool transcript = owner.property("shadcnTranscriptTypography").toBool();
+    static constexpr std::array<int, 6> transcriptHeadings{18, 16, 15, 14, 14, 14};
+    const auto& headings = transcript ? transcriptHeadings : headingPixels;
+    const int monoPixels = owner.property("shadcnInlineCodePixels").toInt();
+    const int leading = owner.property("shadcnLineHeightPercent").toInt();
+    const bool compactLists = transcript || owner.property("shadcnCompactLists").toBool();
 
     enum class FragmentFix { StripLink, ColorLink, FixMonoFont };
     struct Fixup {
@@ -164,7 +172,7 @@ QString renderProseMarkdown(const QString& source, const QWidget& owner) {
                 auto format = run.charFormat();
                 format.clearProperty(QTextFormat::FontSizeAdjustment);
                 format.setProperty(QTextFormat::FontPixelSize,
-                                   qRound(scale * headingPixels[static_cast<std::size_t>(std::min(level, 6) - 1)]));
+                                   qRound(scale * headings[static_cast<std::size_t>(std::min(level, 6) - 1)]));
                 format.setFontWeight(QFont::DemiBold);
                 runs.append({run.position(), run.length(), format});
             }
@@ -185,7 +193,7 @@ QString renderProseMarkdown(const QString& source, const QWidget& owner) {
                 // Qt takes the bullet from the block font and the text from
                 // individual runs. Scale both without losing bold or links.
                 QTextCharFormat listFont;
-                listFont.setProperty(QTextFormat::FontPixelSize, qRound(13 * scale));
+                listFont.setProperty(QTextFormat::FontPixelSize, qRound((transcript ? 14 : 13) * scale));
                 sel.mergeBlockCharFormat(listFont);
                 sel.mergeCharFormat(listFont);
                 nbf.setTopMargin(4 * scale);
@@ -203,6 +211,14 @@ QString renderProseMarkdown(const QString& source, const QWidget& owner) {
                 quoteCf.setFontItalic(true);
                 sel.mergeCharFormat(quoteCf);
             }
+        }
+
+        // Use proportional leading so mixed fonts and wrapped table cells
+        // retain their natural ascent and descent, even with larger code.
+        if (leading > 0) {
+            QTextBlockFormat spacing;
+            spacing.setLineHeight(std::clamp(leading, 100, 180), QTextBlockFormat::ProportionalHeight);
+            sel.mergeBlockFormat(spacing);
         }
 
         for (auto it = block.begin(); !it.atEnd(); ++it) {
@@ -251,10 +267,10 @@ QString renderProseMarkdown(const QString& source, const QWidget& owner) {
             format.setForeground(QBrush(colour(owner, Role::Primary)));
         } else {
             format.setFontFamilies({detail::inlineCodeFontFamily()});
-            if (const int pixels = detail::inlineCodeFontPixels(0); pixels > 0) {
+            if (const int pixels = monoPixels > 0 ? monoPixels : transcript ? qRound(14 * scale) : detail::inlineCodeFontPixels(0); pixels > 0) {
                 format.clearProperty(QTextFormat::FontPointSize);
                 // A large editor font must not inflate a row of inline paths.
-                const bool inList = compactLists && cursor.block().textList();
+                const bool inList = monoPixels <= 0 && !transcript && compactLists && cursor.block().textList();
                 format.setProperty(QTextFormat::FontPixelSize, inList ? std::min(pixels, qRound(12 * scale)) : pixels);
             }
             format.setBackground(QBrush(colour(owner, Role::Muted)));
@@ -304,18 +320,64 @@ QString renderProseMarkdown(const QString& source, const QWidget& owner) {
 // ============================================================================
 
 namespace {
+// Qt normally posts a separate LayoutRequest at each level of a growing
+// message. In between, an old height can clip a list and squeeze earlier
+// paragraphs. Recalculate the changed branch before the next paint.
+void reflowTranscript(QWidget* body) {
+    if (!body->isVisible() || body->width() <= 0) return;
+    auto* content = body->layout();
+    if (content->hasHeightForWidth() && content->totalHeightForWidth(body->width()) == body->height()) return;
+    for (auto* node = body; node; node = node->parentWidget()) {
+        if (auto* area = qobject_cast<QScrollArea*>(node)) {
+            QEvent request(QEvent::LayoutRequest);
+            QCoreApplication::sendEvent(area, &request);
+            if (auto* page = area->widget(); page && page->layout()) page->layout()->activate();
+            return;
+        }
+        if (node->isWindow()) return;
+        // updateGeometry invalidates the widget item in its parent. The
+        // widget's own nested layouts also cache minimumHeightForWidth.
+        if (auto* layout = node->layout()) layout->invalidate();
+        node->updateGeometry();
+    }
+}
+
 /// Tab goes straight to the first link. QLabel takes one press to focus and marks nothing yet.
 class ProseLabel final : public QLabel {
 public:
     using QLabel::QLabel;
 
+    int heightForWidth(int width) const override {
+        // The scroll area tries several widths for every insertion. Reuse
+        // the measurements of finished paragraphs until their inputs change.
+        const auto html = text();
+        if (lastText_ != html) {
+            lastText_ = html;
+            heights_.clear();
+        }
+        for (const auto& size : heights_) if (size.width() == width) return size.height();
+        const int height = QLabel::heightForWidth(width);
+        if (heights_.size() >= 8) heights_.clear();
+        heights_.append(QSize(width, height));
+        return height;
+    }
+
 protected:
+    void changeEvent(QEvent* event) override {
+        heights_.clear();
+        QLabel::changeEvent(event);
+    }
+
     void focusInEvent(QFocusEvent* event) override {
         QLabel::focusInEvent(event);
         const auto reason = event->reason();
         if ((reason == Qt::TabFocusReason || reason == Qt::BacktabFocusReason) && focusPolicy() & Qt::TabFocus)
             focusNextPrevChild(reason == Qt::TabFocusReason);
     }
+
+private:
+    mutable QString lastText_;
+    mutable QList<QSize> heights_;
 };
 }  // namespace
 
@@ -2547,11 +2609,24 @@ void AssistantMessage::setMarkdown(const QString& markdown) {
 }
 
 void AssistantMessage::appendText(const QString& chunk) {
-    // Routes through the same reconcile path as setMarkdown(): segmentMarkdown()
-    // re-parses the whole reply, but renderSegments() only touches widgets whose
-    // segment actually changed, so a finished paragraph or a sealed code fence
-    // earlier in the reply is left alone -- only the still-growing tail segment
-    // is re-rendered on each chunk.
+    if (chunk.isEmpty()) return;
+    // Once a prose line contains a letter its prefix can no longer turn
+    // into a fence, blank separator, or list marker. Extend only the active
+    // segment. Structural boundaries still use the regular Markdown parser.
+    if (markdownMode_ && !segments_.isEmpty() && segments_.constLast().kind == Segment::Kind::Prose &&
+        !chunk.contains(QLatin1Char('\n')) && !chunk.contains(QLatin1Char('\r'))) {
+        auto& tail = segments_.last();
+        const auto line = QStringView(tail.source).sliced(tail.source.lastIndexOf(QLatin1Char('\n')) + 1);
+        if (std::any_of(line.crbegin(), line.crend(), [](QChar c) { return c.isLetter(); }) &&
+            rawText_.endsWith(tail.source)) {
+            rawText_ += chunk;
+            tail.source += chunk;
+            updateSegmentWidget(segmentWidgets_.last(), tail);
+            if (property("shadcnTranscriptTypography").toBool()) reflowTranscript(bodyHost_);
+            copy_->setValue(rawText_);
+            return;
+        }
+    }
     setMarkdown(rawText_ + chunk);
 }
 
@@ -2688,6 +2763,7 @@ QWidget* AssistantMessage::createSegmentWidget(const Segment& segment) {
         return block;
     }
     auto* label = new ProseLabel(bodyHost_);
+    if (property("shadcnTranscriptTypography").toBool()) label->setProperty("shadcnRetainedProse",true);
     label->setWordWrap(true);
     label->setTextFormat(Qt::RichText);
     label->setOpenExternalLinks(false);
@@ -2762,6 +2838,13 @@ void AssistantMessage::renderSegments() {
 
     segments_ = newSegments;
     bodyHost_->setVisible(!rawText_.isEmpty());
+    if (property("shadcnTranscriptTypography").toBool() && bodyHost_->isVisible()) {
+        if (added) {
+            for (auto* widget : std::as_const(segmentWidgets_))
+                if (!widget->isVisible()) widget->show();
+        }
+        reflowTranscript(bodyHost_);
+    }
 }
 
 void AssistantMessage::changeEvent(QEvent* event) {

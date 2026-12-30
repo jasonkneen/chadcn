@@ -54,3 +54,18 @@ DIST.mkdir(parents=True, exist_ok=True)
 (DIST / "library.json").write_text(json.dumps(library))
 (DIST / "sources.json").write_text(json.dumps(demos))
 print(f"Bundled {len(library)} library files and {len(demos)} demo sources")
+
+# Use the desktop gallery's route tables as the web directory's source of truth.
+gallery = ROOT / "examples/gallery"
+source = (gallery / "demos.cpp").read_text()
+names = source.split("QStringList names{", 1)[1].split("};", 1)[0]
+werk = source.split("werkDemos{", 1)[1].split("};", 1)[0]
+collections = (gallery / "collections.cpp").read_text().split("constexpr Entry entries[] = {", 1)[1].split("};", 1)[0]
+catalog = {
+    "components": sorted(re.findall(r'"([\w-]+)"', names)),
+    "werk": sorted(re.findall(r'"(werk-[\w-]+)"', werk)),
+    "collections": re.findall(r'\{"([\w-]+)", "([^"]+)"', collections),
+}
+if not all(catalog.values()):
+    sys.exit("Missing gallery routes in web directory")
+(DIST / "catalog.json").write_text(json.dumps(catalog, indent=2) + "\n")

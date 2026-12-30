@@ -1,0 +1,234 @@
+{
+  "components": [
+    "accordion",
+    "ai-agent",
+    "ai-artifact",
+    "ai-audio-player",
+    "ai-canvas",
+    "ai-chain-of-thought",
+    "ai-chat",
+    "ai-checkpoint",
+    "ai-commit",
+    "ai-confirmation",
+    "ai-context",
+    "ai-environment-variables",
+    "ai-file-tree",
+    "ai-image",
+    "ai-inline-citation",
+    "ai-jsx-preview",
+    "ai-message",
+    "ai-message-queue",
+    "ai-mic-selector",
+    "ai-model-selector",
+    "ai-open-in-chat",
+    "ai-package-info",
+    "ai-persona",
+    "ai-plan",
+    "ai-prompt-input",
+    "ai-queue",
+    "ai-reasoning",
+    "ai-sandbox",
+    "ai-schema-display",
+    "ai-snippet",
+    "ai-sources",
+    "ai-speech-input",
+    "ai-stack-trace",
+    "ai-subagent",
+    "ai-suggestion",
+    "ai-task",
+    "ai-terminal",
+    "ai-test-results",
+    "ai-tool",
+    "ai-transcription",
+    "ai-voice-selector",
+    "ai-web-preview",
+    "alert",
+    "alert-dialog",
+    "aspect-ratio",
+    "attachment",
+    "avatar",
+    "badge",
+    "block-agent-run",
+    "block-dashboard",
+    "block-sign-in",
+    "block-team",
+    "breadcrumb",
+    "bubble",
+    "button",
+    "button-group",
+    "button-ripple",
+    "calendar",
+    "card",
+    "carousel",
+    "chart",
+    "checkbox",
+    "code-block",
+    "collapsible",
+    "combobox",
+    "command",
+    "context-menu",
+    "data-table",
+    "date-picker",
+    "dialog",
+    "direction",
+    "drawer",
+    "dropdown-menu",
+    "empty",
+    "field",
+    "form",
+    "heatmap",
+    "hover-card",
+    "input",
+    "input-group",
+    "input-otp",
+    "item",
+    "kbd",
+    "label",
+    "list-view",
+    "marker",
+    "menubar",
+    "message",
+    "message-scroller",
+    "native-select",
+    "navigation-menu",
+    "pagination",
+    "popover",
+    "progress",
+    "prose",
+    "questionnaire",
+    "radio-group",
+    "resizable",
+    "scroll-area",
+    "scroll-fade",
+    "select",
+    "separator",
+    "sheet",
+    "shimmer",
+    "sidebar",
+    "skeleton",
+    "slider",
+    "sonner",
+    "spinner",
+    "switch",
+    "table",
+    "tabs",
+    "textarea",
+    "themes",
+    "toast",
+    "toggle",
+    "toggle-group",
+    "tooltip",
+    "trace",
+    "tree-view",
+    "typography"
+  ],
+  "werk": [
+    "werk-activity",
+    "werk-board",
+    "werk-comments",
+    "werk-composer",
+    "werk-conflicts",
+    "werk-content-search",
+    "werk-controls",
+    "werk-conversation",
+    "werk-diff",
+    "werk-editor",
+    "werk-files",
+    "werk-find",
+    "werk-git",
+    "werk-image-viewer",
+    "werk-keyboard",
+    "werk-mobile",
+    "werk-models",
+    "werk-notices",
+    "werk-onboarding",
+    "werk-panes",
+    "werk-quick-open",
+    "werk-review-thread",
+    "werk-schedule",
+    "werk-settings",
+    "werk-shell",
+    "werk-terminal",
+    "werk-tools",
+    "werk-usage",
+    "werk-voice"
+  ],
+  "collections": [
+    [
+      "schema-builder",
+      "JSON Schema Builder"
+    ],
+    [
+      "ai-chat-bar",
+      "AI Chat Bar"
+    ],
+    [
+      "ai-todo-list",
+      "AI Todo List"
+    ],
+    [
+      "crm-pipeline",
+      "CRM Pipeline"
+    ],
+    [
+      "mail-workspace",
+      "Mail Workspace"
+    ],
+    [
+      "motion-effects",
+      "Motion Effects"
+    ],
+    [
+      "command-menu",
+      "Command Menu"
+    ],
+    [
+      "agent-lanes",
+      "Agent Lanes"
+    ],
+    [
+      "autonomy-dial",
+      "Autonomy Dial"
+    ],
+    [
+      "decision-inbox",
+      "Decision Inbox"
+    ],
+    [
+      "prompt-library",
+      "Prompt Library"
+    ],
+    [
+      "memory-panel",
+      "Memory Panel"
+    ],
+    [
+      "experiments",
+      "Experiments & Evaluations"
+    ],
+    [
+      "agent-inspector",
+      "Agent Graph Inspector"
+    ],
+    [
+      "code-workspace",
+      "Code Workspace"
+    ],
+    [
+      "kpi-board",
+      "KPI Board"
+    ],
+    [
+      "invoice-credit",
+      "Invoices & Credits"
+    ],
+    [
+      "pricing-plans",
+      "Pricing & Billing"
+    ],
+    [
+      "feedback-form",
+      "Feedback Form"
+    ]
+  ]
+}

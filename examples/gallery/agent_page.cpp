@@ -861,7 +861,7 @@ private:
         auto* layout = column(intro_, 0, 10);
         layout->addSpacing(16);
         layout->addWidget(new Text(intro_, agent_ + " is ready", Role::Foreground, 18, QFont::DemiBold));
-        layout->addWidget(new Text(intro_, "It works in " + workspace_ + (asksFirst
+        layout->addWidget(new Text(intro_, id_.startsWith("demo-") ? QString("Simulated replies stay in this browser. No files or commands are accessed.") : "It works in " + workspace_ + (asksFirst
             ? " and asks before it changes files or runs commands." : ". It changes files and runs commands without asking.")));
         layout->addSpacing(4);
         const QStringList ideas{
@@ -1073,7 +1073,7 @@ public:
         setWidget(body);
         auto* layout = column(body, 20, 16);
         layout->addStretch();
-        auto* heading = new Text(body, "Start a chat with an agent on this machine", Role::Foreground, 18, QFont::DemiBold);
+        auto* heading = new Text(body, "Choose an agent", Role::Foreground, 18, QFont::DemiBold);
         heading->setAlignment(Qt::AlignCenter);
         layout->addWidget(heading);
         grid_ = new QGridLayout;
@@ -1117,7 +1117,7 @@ public:
             for (const auto& value : result["agents"].toArray()) {
                 const auto agent = value.toObject();
                 const auto problem = agent["problem"].toString();
-                const auto description = !problem.isEmpty() ? problem : agent["asksFirst"].toBool()
+                const auto description = agent["simulated"].toBool() ? QString("Local simulation · No account needed") : !problem.isEmpty() ? problem : agent["asksFirst"].toBool()
                     ? QString("Uses the login and plan you already have") : QString("Runs tools without asking first");
                 auto* button = choice(widget(), agent["name"].toString(), description, agent["id"] == "claude" ? "sparkles" : "terminal");
                 button->setEnabled(problem.isEmpty());

@@ -217,6 +217,29 @@ private slots:
         direct(root);
     }
 
+    void resizeBeforeNextPaintUsesNewMaskCoordinates() {
+        QWidget root;
+        root.resize(260, 180);
+        Proof child(&root);
+        child.setGeometry(24, 16, 100, 70);
+        QVERIFY(gpu::attachControls(root));
+        root.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&root));
+        QTRY_VERIFY(gpu::controlStatistics(root).frames > 0);
+        QCOMPARE(pixel(frame(root), 110, 76), QColor(Qt::red));
+        // The very next grab must not replay the old, narrower control.
+        // Like a splitter, the visible strip starts away from x=0.
+        child.resize(190, 100);
+        child.setMask(QRegion(151, 10, 1, 85));
+        const auto image = frame(root);
+        direct(root);
+        QCOMPARE(pixel(image, 175, 92), QColor(Qt::red));
+        QCOMPARE(pixel(image, 174, 92), pixel(image, 3, 3));
+        QCOMPARE(pixel(image, 176, 92), pixel(image, 3, 3));
+        QCOMPARE(pixel(image, 175, 20), pixel(image, 3, 3));
+        QCOMPARE(child.raster, 0);
+    }
+
     void masksAndOpacity() {
         QWidget root;
         root.resize(230,180);

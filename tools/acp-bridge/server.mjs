@@ -15,6 +15,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { accessSync, constants, createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { createServer } from "node:http";
+import { homedir } from "node:os";
 import { dirname, delimiter, extname, join, resolve, sep } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
@@ -28,22 +29,28 @@ const { values: flags } = parseArgs({
     port: { type: "string" },
     werk: { type: "boolean", default: false },
     stdio: { type: "boolean", default: false },
+    worker: { type: "boolean", default: false },
     cwd: { type: "string" },
     "user-settings": { type: "boolean", default: false },
   },
 });
-const werk = flags.werk ? await import('../../examples/werk/host.mjs') : null;
-const controls = werk ? await import('./werk-library.mjs') : null;
+if (flags.worker && (!flags.werk || flags.stdio)) throw new Error('Use --werk --worker to run the background worker.');
+// The optional --werk entry point loads the sibling Rogue checkout only
+// when explicitly selected. The gallery works without that checkout.
+const werk = flags.werk ? await import('../../../rogue/app/host.mjs') : null;
+const controls = werk ? await import('../../../rogue/tools/acp-bridge/werk-library.mjs') : null;
 // Keep the compiler and general gallery independent of the optional MCP SDK.
-const mcpRequest = async (method,params) => (await import('./werk-mcp.mjs')).mcpRequest(method,params);
-const site = werk ? resolve(process.env.WERK_BUILD_ROOT || join(repo, '.tmp/werk'), 'web/web') : join(repo, 'examples/wasm');
+const mcpRequest = async (method,params) => (await import('../../../rogue/tools/acp-bridge/werk-mcp.mjs')).mcpRequest(method,params);
+const site = werk ? resolve(process.env.WERK_BUILD_ROOT || join(repo, '../rogue/build'), 'web/web') : join(repo, 'examples/wasm');
 const port = Number(flags.port ?? (werk ? 8792 : 8790));
-const cwd = flags.cwd ?? (werk && process.env.WERK_ACP_CWD || join(repo, werk ? '.tmp/werk/agent-workspace' : '.tmp/agent-workspace'));
+const defaultWorkspace = werk && (flags.stdio || flags.worker) ? join(homedir(),'.config','shadcn-cpp','agent-workspace')
+  : join(repo,werk ? '.tmp/werk/agent-workspace' : '.tmp/agent-workspace');
+const cwd = flags.cwd ?? (werk && process.env.WERK_ACP_CWD || defaultWorkspace);
 mkdirSync(cwd, { recursive: true });
 const workspace = realpathSync(cwd);
 // Auto-initialize only the app-owned default. Never run git init in a folder
 // supplied by --cwd or the caller's environment, or in its enclosing repo.
-const managedRoot = werk && !flags.stdio && !flags.cwd && !process.env.WERK_ACP_CWD && workspace === resolve(cwd);
+const managedRoot = werk && !flags.stdio && !flags.worker && !flags.cwd && !process.env.WERK_ACP_CWD && workspace === resolve(cwd);
 function workspaceGit(args) {
   const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^GIT_/i.test(key)));
   return spawnSync('git', ['--no-optional-locks', '-c', 'core.fsmonitor=false', '-c', 'core.hooksPath=/dev/null', ...args],
@@ -116,7 +123,14 @@ for (const [id, script] of Object.entries(JSON.parse(process.env.ACP_BRIDGE_SCRI
 }
 
 const registry = werk?.profileRegistry(agents);
-const providers = () => registry ? registry.catalog() : agents;
+const runtimeModule = werk && (flags.stdio || flags.worker) ? await import('../../../rogue/tools/acp-bridge/werk-runtime.mjs') : null;
+const providers = () => {
+  const catalog = registry ? registry.catalog() : agents;
+  if (werk && !runtimeModule)
+    for (const [id,profile] of Object.entries(catalog)) if (profile.kind === 'openai-agent') delete catalog[id];
+  return catalog;
+};
+const runtime = runtimeModule?.desktopRuntime(providers,runBackgroundAcp,retireThread);
 // Only for presentation before the next connection. Every new session
 // resolves and confirms its own bindings against its live configuration.
 const discoveredModes = new Map();
@@ -149,6 +163,22 @@ function changedSince(time) {
 }
 
 const sessions = new Map();
+const activeTurns = new Map();
+
+async function desktopPrompt(session,text,context) {
+  const task = session.prompt(text,runtimeModule?.turnContext(context));
+  activeTurns.set(task,session);
+  try { return await task; }
+  finally { activeTurns.delete(task); }
+}
+
+// Qt can release the owning page immediately before deleting a thread. Wait
+// for the journal's terminal transaction even if the stream was just closed.
+async function retireThread(thread) {
+  for (const session of [...sessions.values()]) if (session.thread === thread) session.stop();
+  await Promise.allSettled([...activeTurns].filter(([,s])=>s.thread===thread).map(([task])=>task));
+  registry.manage('forgetThread',{thread});
+}
 
 /** One WebSocket text frame. */
 function frame(text) {
@@ -175,7 +205,7 @@ class Session {
     if (werk) this.loop = new werk.WerkLoop(this.id, 'acp', event => {
       if (event.type === 'assistant.delta')
         this.emit('update', {sessionUpdate:'agent_message_chunk', content:{type:'text', text:event.text}});
-    });
+    },agent.runtime);
     this.nextId = 0;
     this.stderr = "";
 
@@ -225,8 +255,8 @@ class Session {
     const cwd = this.agent.cwd ?? workspace;
     // Registration and secrets stay on the trusted desktop. A catalog probe,
     // browser request, remote agent or text endpoint never inherits tools.
-    const mcpServers = this.agent.useMcp && flags.stdio && !this.socket
-      ? (await import('./werk-mcp.mjs')).acpMcpServers(cwd,about.agentCapabilities?.mcpCapabilities)
+    const mcpServers = werk && this.agent.useMcp && flags.stdio && !this.socket
+      ? (await import('../../../rogue/tools/acp-bridge/werk-mcp.mjs')).acpMcpServers(cwd,about.agentCapabilities?.mcpCapabilities)
       : [];
     const created = await this.call("session/new", {
       cwd,
@@ -294,7 +324,7 @@ class Session {
 
   checkPermission() {
     if (!werk) return;
-    if (this.configuring || this.savedMode() !== this.agent.mode)
+    if (this.configuring || (this.agent.background ? this.agent.mode !== 'plan' : this.savedMode() !== this.agent.mode))
       throw new Error('The saved permission changed. Refresh providers before sending.');
     if (!this.modeMatches())
       throw new Error(`The agent is no longer in the configured “${this.agent.mode}” mode.`);
@@ -342,7 +372,7 @@ class Session {
       if (message.error) {
         const detail = message.error.data?.message ?? message.error.message;
         const login = werk && this.agent.id === 'claude' && detail === 'Authentication required';
-        call?.fail(new Error(login ? 'Claude Code needs sign-in. Check claude auth status in the account running Werk.' : detail));
+        call?.fail(new Error(login ? 'Claude Code needs sign-in. Check claude auth status in the account running Rogue.' : detail));
       } else call?.done(message.result);
     } else if (message.method === "session/update" && message.params?.update) {
       const update = message.params.update;
@@ -408,13 +438,13 @@ class Session {
     // External option requests cannot change permissions or collaboration.
     if (!option || typeof value !== 'string' || !value || value.length > 200 ||
         !['model','thought_level'].includes(option.category))
-      throw new Error('Unsupported Werk configuration option.');
+      throw new Error('Unsupported Rogue configuration option.');
     await this.applyOption(option,value);
     if (!this.modeMatches()) throw new Error('The agent changed its permission mode.');
     return {configOptions:this.options};
   }
 
-  async prompt(text) {
+  async prompt(text,context) {
     if (this.running) throw new Error("The agent is still working on the last message.");
     this.checkPermission();
     this.cancelling = false;
@@ -423,18 +453,18 @@ class Session {
     this.emit("turn", { state: "started" });
     try {
       const send = value => this.call('session/prompt', {sessionId:this.acpId, prompt:[{type:'text', text:value}]});
-      // An ACP session already holds the conversation and system instructions.
-      // Send only the new text part, not a replay of the entire Werk prompt.
+      // Live adapters already hold context. Only a new adapter receives quoted
+      // excerpts with its first explicit prompt. Historical RPCs never run again.
       const model = this.options?.find(option => option.category === 'model')?.currentValue ?? this.agent.name;
-      const result = this.loop ? await this.loop.run(text, model, async (prompt, push, signal) => {
+      const result = this.loop ? await this.loop.run(text, model, async (prompt, push, signal, {restored}) => {
         const user = prompt.findLast(message => message.role === 'user');
-        const value = typeof user?.content === 'string' ? user.content : user?.content.findLast(part => part.type === 'text')?.text;
-        if (!value) throw new Error('Werk did not supply a text message.');
+        const value = user.content;
+        if (!value) throw new Error('Expected a text request.');
         signal?.throwIfAborted();
         this.replyStream = chunk => { if (!signal?.aborted) push(chunk); };
-        try { return await send(value); }
+        try { return await send(restored+value); }
         finally { this.replyStream = undefined; }
-      }) : await send(text);
+      },{...context,prepare:this.agent.prepare}) : await send(text);
       this.emit("turn", { state: "ended", stopReason: result.stopReason, usage: result.usage, files: werk ? [] : changedSince(began) });
     } catch (error) {
       this.emit("turn", { state: "failed", message: error.message });
@@ -489,11 +519,13 @@ class Session {
   }
 
   stop() {
+    if (this.stopping || this.dead) return;
     this.stopping = true;
     this.loop?.dispose();
     clearTimeout(this.idle);
     if (this.socket) {
       this.socket.close();
+      this.closed('Session closed.');
       return;
     }
     this.child.kill();
@@ -504,7 +536,7 @@ class Session {
 // Keep the two transports on one event protocol, whether the provider is a
 // stdio ACP agent, a remote ACP socket, or a text-only HTTP model endpoint.
 function createSession(agent, onEvent) {
-  const session = agent.kind === 'openai' ? new werk.EndpointSession(agent, id => sessions.delete(id)) : new Session(agent);
+  const session = ['openai','openai-agent'].includes(agent.kind) ? new werk.EndpointSession(agent, id => sessions.delete(id)) : new Session(agent);
   if (onEvent) session.emit = (type,data) => onEvent({type,data});
   else {
     const events = [], listeners = new Set();
@@ -525,6 +557,37 @@ function createSession(agent, onEvent) {
   }
   sessions.set(session.id,session);
   return session;
+}
+
+// Only the trusted scheduler constructs a background session. The provider must
+// confirm its native plan mode. Never grant a permission request unattended.
+async function runBackgroundAcp(agent,model,prompt,signal,guard) {
+  const problem = unavailable(agent);
+  if (problem) throw new Error(problem);
+  let text = '', terminal;
+  const session = createSession(agent,({type,data}) => {
+    if (type === 'permission') session.answer(data.requestId,null);
+    if (type === 'update' && data.sessionUpdate === 'agent_message_chunk')
+      text += (data.content?.text || '').slice(0,64000-text.length);
+    if (type === 'turn') terminal = data;
+  });
+  const stop = () => session.stop();
+  signal.addEventListener('abort',stop,{once:true});
+  try {
+    signal.throwIfAborted();
+    const info = await session.start();
+    const option = info.configOptions.find(o => o.category === 'model');
+    if (option.currentValue !== model) await session.setOption(option.id,model);
+    if (info.mode !== 'plan' || !session.modeMatches()) throw new Error('The adapter did not confirm Plan.');
+    guard();
+    signal.throwIfAborted();
+    await session.prompt(prompt);
+    if (terminal?.state !== 'ended') throw new Error(terminal?.message || 'Background agent stopped.');
+    return {text,usage:terminal.usage,stopReason:terminal.stopReason};
+  } finally {
+    signal.removeEventListener('abort',stop);
+    session.stop();
+  }
 }
 
 const types = {
@@ -557,8 +620,8 @@ function availableAgents() {
   return { workspace, ...(werk && !flags.stdio && {gitReady:gitReady()}), agents: Object.entries(providers()).map(([id, agent]) => ({
     id, name: agent.name, problem: unavailable(agent),
     ...(werk ? {kind:agent.kind ?? 'cli', mode:agent.mode, managed:Boolean(agent.managed), preset:Boolean(agent.preset),
-      ...(agent.kind !== 'openai' && {permissionModes:discoveredModes.get(id) ?? werk.permissionModes(id),
-        permissionHints:!discoveredModes.has(id)}),
+      ...(agent.kind !== 'openai' && {permissionModes:agent.kind === 'openai-agent' ? werk.localPermissions() : discoveredModes.get(id) ?? werk.permissionModes(id),
+        permissionHints:agent.kind !== 'openai-agent' && !discoveredModes.has(id)}),
       ...(flags.stdio && agent.threadModes && {threadModes:agent.threadModes})}
              : {asksFirst:Boolean(agent.mode)}),
   })) };
@@ -572,23 +635,19 @@ function fileContents(name) {
 
 // The desktop gallery speaks the same protocol on private pipes, without
 // binding a second port or using a browser session's credentials.
-async function openDesktopSession(id, onEvent, requestedMode, folder, useMcp = false, thread) {
+async function openDesktopSession(id, onEvent, requestedMode, folder, useMcp = false, thread, generation) {
   const catalog = providers();
   let agent = Object.hasOwn(catalog, id) && catalog[id];
   if (!agent) throw new Error("Unknown agent");
   const problem = unavailable(agent);
   if (problem) throw new Error(problem);
-  // Only the native app's private pipe can select a local directory. The HTTP
-  // host, ACP WebSocket peers and text endpoints cannot supply filesystem paths.
-  if (werk && flags.stdio && folder && !agent.endpoint) {
-    const cwd = realpathSync(folder);
-    if (cwd !== folder || !statSync(cwd).isDirectory()) throw new Error('Re-select the workspace folder before sending.');
-    agent = {...agent,cwd,useMcp};
-  }
-  const editable = werk && flags.stdio && !requestedMode && agent.kind !== 'openai';
-  const threadId = editable && thread ? werk.checkedThread(thread) : undefined;
+  const editable = runtime && !requestedMode && agent.kind !== 'openai';
+  const threadId = runtime && !requestedMode && thread ? werk.checkedThread(thread) : undefined;
   const mode = requestedMode ?? agent.threadModes?.[threadId] ?? agent.mode;
-  const session = createSession({...agent,mode},onEvent);
+  agent = {...agent,mode};
+  runtime?.bind(agent,folder,useMcp,threadId,generation);
+  if (controls) agent.prepare = text => controls.withLibraryGuide(text,true);
+  const session = createSession(agent,onEvent);
   session.thread = threadId;
   try {
     return {
@@ -598,7 +657,7 @@ async function openDesktopSession(id, onEvent, requestedMode, folder, useMcp = f
         if (!saved || expected !== saved) throw new Error('Refresh providers before changing permissions.');
         return session.configurePermission(saved);
       }}),
-      prompt: text => session.prompt(controls ? controls.withLibraryGuide(text, true) : text),
+      prompt: (text,context) => desktopPrompt(session,text,context),
       steer: async text => (await session.steer(text)).taken,
       answer: (requestId, optionId) => session.answer(requestId, optionId),
       cancel: () => session.cancel(),
@@ -612,7 +671,7 @@ async function openDesktopSession(id, onEvent, requestedMode, folder, useMcp = f
   }
 }
 
-const hosts = new Set([`127.0.0.1:${port}`, `localhost:${port}`]);
+const hosts = new Set();
 
 async function handle(request, response) {
   // The host check stops DNS rebinding; the origin check stops other sites' requests.
@@ -714,7 +773,10 @@ server.on("upgrade", (request, socket) => {
   socket.on("end", () => socket.end());
   session.listen(socket, Number(after));
 });
-if (flags.stdio) {
+if (flags.worker) {
+  runtime.start(true);
+} else if (flags.stdio) {
+  runtime?.start();
   const { serveDesktop } = await import("./desktop.mjs");
   serveDesktop(availableAgents, openDesktopSession, registry && (async (method,input) => {
     if (method !== 'werk.setProfileMode') return {profileId:registry.manage(method,input)};
@@ -733,17 +795,21 @@ if (flags.stdio) {
       const profileId = registry.manage(method,input);
       return {profileId,mode:probe.mode,permissionModes:probe.permissionModes,configOptions:probe.configOptions};
     } finally { probe.close(); }
-  }), werk && mcpRequest);
+  }), werk && mcpRequest,runtime);
 } else {
   server.listen(port, "127.0.0.1", () => {
-    console.log(`${werk ? 'Werk' : 'shadcn-cpp demo'}: http://127.0.0.1:${port}/`);
+    const assigned = server.address().port;
+    hosts.add('127.0.0.1:'+assigned);
+    hosts.add('localhost:'+assigned);
+    console.log(`${werk ? 'Rogue' : 'shadcn-cpp demo'}: http://127.0.0.1:${assigned}/`);
     console.log(`Agents work in:  ${workspace}`);
   });
 }
 
 for (const signal of ["SIGINT", "SIGTERM"]) {
-  process.on(signal, () => {
+  process.on(signal, async () => {
     for (const session of sessions.values()) session.stop();
+    await runtime?.stop();
     process.exit(0);
   });
 }

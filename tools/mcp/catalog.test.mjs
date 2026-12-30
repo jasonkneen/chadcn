@@ -12,6 +12,7 @@ test('read-only catalog from a different working directory', async t => {
     command: process.execPath, args: [fileURLToPath(new URL('catalog.mjs', import.meta.url))],
     cwd: fileURLToPath(new URL('../../tests', import.meta.url))
   }));
+  assert.equal(client.getServerVersion().name, 'chadcn');
   const {tools} = await client.listTools();
   assert.equal(tools.length, 3);
   assert.ok(tools.every(tool => tool.annotations.readOnlyHint));

@@ -126,7 +126,7 @@ struct AgentComposer::State : ConnectedLayout {
     QList<Worker> workers{Worker{}, Worker{}, Worker{}};
     QString promptText, answer;
     QString runStatus = tr("No runs yet");
-    bool busy = false, shortcuts = false, connected = false;
+    bool busy = false, shortcuts = false, connected = false, simulated = false;
     bool initial = true, recentering = false;
     // Input and animation state for the active canvas.
     bool reduced = false, fitted = true, panelOpen = false;
@@ -457,7 +457,7 @@ struct AgentComposer::State : ConnectedLayout {
 #endif
     void drawConversation(QPainter& p) {
         const auto area = threadRect();
-        messages.paint(p, area, connected, time, reduced);
+        messages.paint(p, area, connected, simulated, time, reduced);
         if (messages.hasMessages()) hit(p, "messages", area);
         hit(p, "resize-thread", {area.left(), area.top(), area.width(), 6}, tr("Resize conversation"));
     }
@@ -1198,6 +1198,7 @@ void AgentComposer::acceptEvent(const QJsonObject& e) {
         d->messages.setWorkspace(d->workspace + "/" + d->branch);
     } else if (type == "connection") {
         d->connected = e.value("connected").toBool();
+        d->simulated = e.value("simulated").toBool();
     } else if (type == "history") {
         drawer->history.clear();
         const auto sessions = e.value("sessions").toArray();

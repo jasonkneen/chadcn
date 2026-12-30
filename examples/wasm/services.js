@@ -66,7 +66,7 @@ export function createServices(deliver, { list = listAgents, open = AgentSession
           if (!current(job)) return;
           if (job.pending) job.pending.push(event);
           else send(job, event, true);
-        }, args.workspace, args.useMcp === true, args.thread);
+        }, args.workspace, args.useMcp === true, args.thread, args.generation);
         if (!current(job)) return closeQuietly(session);
         const { id, agent, asksFirst, kind, mode, permissionModes, workspace, configOptions, steers } = session;
         job.session = session;
@@ -86,7 +86,7 @@ export function createServices(deliver, { list = listAgents, open = AgentSession
     }
     job.owner = owner;
     switch (method) {
-      case "prompt": return session.prompt(string("text"));
+      case "prompt": return session.prompt(string("text"), args.context);
       case "steer": return { taken: await session.steer(string("text")) };
       case "cancel": return session.cancel();
       case "syncPermissions":

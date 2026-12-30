@@ -51,6 +51,10 @@ bool install(Options options) {
 #endif
     enabled = options;
     detail::gpu::factory = create;
+    detail::gpu::availableLayer = [](QWidget& widget) {
+        const auto* layer = find(widget);
+        return layer && (layer->active || layer->pending) && layer->stats.error.isEmpty();
+    };
     detail::gpu::requestFrame = [](QWidget& owner, std::optional<float> seconds) {
         auto* layer = find(owner);
         if (!layer || !layer->active || !layer->surface || !layer->schedule) return false;

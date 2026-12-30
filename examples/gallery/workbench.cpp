@@ -71,7 +71,7 @@ public:
         canvas_->setAccessibleName(tr("Research agents"));
         canvas_->setMinimumWidth(0);
         canvas_->setMinimapVisible(false);
-        canvas_->setPreset(CanvasPreset::Langflow);
+        canvas_->setPreset(CanvasPreset::Iris);
         canvas_->setGraph(researchGraph());
         canvas_->setSelectedNode("plan");
         panels_->addWidget(canvas_, 5);

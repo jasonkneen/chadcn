@@ -34,6 +34,35 @@ class OverlaysTest : public QObject {
                  QApplication::palette().color(QPalette::ToolTipBase));
     }
 
+    void dialogRemeasuresWrappedContent() {
+        install(*qApp, Theme::neutral(), MotionPolicy::Reduced);
+        QWidget owner;
+        owner.resize(640, 780);
+        owner.show();
+        Dialog dialog(&owner);
+        dialog.setContentWidth(440);
+        dialog.setTitle("Select permissions");
+        auto* label = new QLabel("Ask first");
+        label->setWordWrap(true);
+        dialog.content().addWidget(label);
+        dialog.footer().addWidget(new QPushButton("Done"));
+        dialog.open();
+        QTRY_VERIFY(label->isVisible());
+        const auto initialHeight = dialog.panel().height();
+        label->setText(QStringLiteral("Check permissions before each operation. ").repeated(5));
+        QTRY_VERIFY(dialog.panel().height() > initialHeight);
+        const auto wideHeight = dialog.panel().height();
+        owner.resize(320, 780);
+        QTRY_COMPARE(dialog.panel().width(), 288);
+        QTRY_VERIFY(dialog.panel().height() > wideHeight);
+        QTRY_VERIFY(label->height() >= label->heightForWidth(label->width()));
+        owner.resize(640, 780);
+        QTRY_COMPARE(dialog.panel().height(), wideHeight);
+        label->setText("Ask first");
+        QTRY_COMPARE(dialog.panel().height(), initialHeight);
+        dialog.reject();
+    }
+
     /// open() must show the dialog, and Escape must actually close it once the
     /// closing fade finishes -- not just flag it as closing forever.
     void dialogOpensAndEscapeCloses() {

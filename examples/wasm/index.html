@@ -1,22 +1,59 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>shadcn-cpp · Qt WebAssembly</title>
-  <link rel="icon" href="data:," />
-  <style>
-    html, body, #gallery { margin: 0; width: 100%; height: 100%; overflow: hidden; }
-    body { font: 14px system-ui, sans-serif; background: #fff; color: #171717; }
-    #status { position: fixed; inset: 0; display: grid; place-content: center; padding: 20px; }
-    #status[hidden] { display: none; }
-    iframe { position: fixed; border: 0; background: white; }
-    @media (prefers-color-scheme: dark) { body:not([data-mode]) { background: #171717; color: white; } }
-  </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>chadcn — Native &amp; Web UI in C++</title>
+  <meta name="description" content="Explore native C++23 and Qt 6 components, AI interfaces and workspace examples in a live WebAssembly gallery.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23fa5023' d='M1 9 16 1l15 8-15 8z'/%3E%3Cpath fill='%23222220' d='m1 13 15 8 15-8v5l-15 8-15-8zm0 9 15 8 15-8v3l-15 8-15-8z'/%3E%3C/svg%3E">
+  <script>
+    // Preserve existing links from the desktop documentation and local bridges.
+    function followDemo() {
+      if (location.hash && !['#demos', '#install', '#top'].includes(location.hash))
+        location.replace('./gallery.html' + location.search + location.hash);
+    }
+    followDemo();
+    addEventListener('hashchange', followDemo);
+  </script>
+  <link rel="stylesheet" href="landing.css">
 </head>
-<body>
-  <div id="gallery"></div>
-  <div id="status" role="status">Loading the Qt gallery…</div>
-  <script type="module" src="./app.js"></script>
-</body>
-</html>
+<body id="top">
+<header><div class="wrap">
+  <a class="brand" href="#top"><svg viewBox="0 0 32 32" width="31" aria-hidden="true"><path fill="#fa5023" d="M1 9 16 1l15 8-15 8z"/><path d="m1 13 15 8 15-8v5l-15 8-15-8zm0 9 15 8 15-8v3l-15 8-15-8z"/></svg>chadcn</a>
+  <nav><a href="#demos">Demos</a><a href="#install">Get started</a><a class="launch" href="gallery.html#components">Open gallery ↗</a></nav>
+</div></header>
+<main>
+<section class="hero"><div class="wrap">
+  <div>
+    <div class="meta"><i></i> C++23 &nbsp; / &nbsp; QT 6 WIDGETS</div>
+    <h1>Native &amp; Web<br>UI in <span>C++</span></h1>
+    <p>Build native desktop, web and mobile apps with familiar controls and AI interfaces, all in C++ and all GPU-native with full WASM support.</p>
+    <div class="actions"><a class="primary" href="#demos">Explore demos ↓</a><a href="#install">Get started</a></div>
+  </div>
+  <img src="layers.svg" width="560" height="440" alt="Exploded view of a C++ interface, its controls and the Qt base layer">
+</div></section>
+<section class="wrap directory" id="demos">
+  <div class="row"><h2>Live demos <small id="count"></small></h2>
+    <label><svg viewBox="0 0 24 24" width="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input aria-label="Search demos" type="search" placeholder="Search demos…" id="search"><kbd>/</kbd></label>
+  </div>
+  <div id="filters" role="group" aria-label="Demo categories"></div>
+  <div id="results"><a href="gallery.html#components">Browse all components ↗</a></div>
+  <p id="notice" role="status"></p>
+</section>
+<section id="install"><div class="wrap">
+  <h2>Get started</h2>
+  <p>From the source checkout, build the desktop gallery with a C++23 compiler, Qt 6.8+ Widgets, CMake 3.25+ and Ninja.</p>
+  <pre><code>cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+./build/shadcn_gallery</code></pre>
+  <p>Run <code>bash tools/build-sdk.sh native</code> to install the SDK locally. Link <code>shadcn::widgets</code> in your CMake project.</p>
+  <p>Without a connected agent, try simulated replies in Agent Chat, C++ Studio and Agent Composer. Studio compiles and runs the sample C++ in your browser.</p>
+</div></section>
+</main>
+<footer class="wrap">
+  <span><strong>chadcn</strong> by Jason Kneen · MIT</span>
+  <a href="https://github.com/jasonkneen/chadcn">GitHub ↗</a>
+  <a href="#top">Back to top ↑</a>
+</footer>
+<script type="module" src="landing.js"></script>
+</body></html>
