@@ -408,7 +408,7 @@ class Heatmap : public QWidget {
     bool legend_ = true;
 };
 
-enum class ChartType { Line, Area, Bar, Pie };
+enum class ChartType { Line, Area, Bar, Pie, HorizontalBar };
 struct ChartSeries {
     QString name;
     QList<double> values;

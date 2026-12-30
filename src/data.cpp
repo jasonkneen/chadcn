@@ -1164,6 +1164,13 @@ QSize Chart::sizeHint() const {
     return {480, 280};
 }
 QRectF Chart::plotRect() const {
+    if (type_ == ChartType::HorizontalBar) {
+        int labelWidth = 0;
+        for (const auto& label : labels_)
+            labelWidth = std::max(labelWidth, fontMetrics().horizontalAdvance(label));
+        return QRectF(rect()).adjusted(std::min(width()/3, labelWidth + 18), 10,
+                                      -std::min(width()/4, 84), legend_ ? -30 : -10);
+    }
     return QRectF(rect()).adjusted(44, 12, -12, legend_ ? -54 : -30);
 }
 void Chart::refreshTooltip() {
@@ -1234,7 +1241,34 @@ void Chart::paintEvent(QPaintEvent*) {
                ((value / scale * amount_ - low) / (high - low)) * area.height();
     };
     const double step = area.width() / static_cast<double>(std::max<qsizetype>(1, count));
-    if (type_ == ChartType::Pie) {
+    if (type_ == ChartType::HorizontalBar) {
+        const double band = area.height()/count;
+        const double lane = band/series_.size();
+        const double zero = area.left() - low/(high-low)*area.width();
+        p.setPen(QPen(colour(*this, Role::Border), 1));
+        p.drawLine(QPointF(zero,area.top()),QPointF(zero,area.bottom()));
+        for (qsizetype i=0; i<count; ++i) {
+            const double top = area.top()+i*band;
+            p.setPen(colour(*this,Role::Foreground));
+            const auto label = p.fontMetrics().elidedText(labels_.value(i),Qt::ElideMiddle,int(area.left())-14);
+            p.drawText(QRectF(4,top,area.left()-14,band),Qt::AlignRight|Qt::AlignVCenter,label);
+            for (qsizetype j=0; j<series_.size(); ++j) {
+                const auto& row = series_.at(j);
+                if (i>=row.values.size()) continue;
+                const double value = row.values.at(i);
+                const double length = (value/scale)/(high-low)*area.width()*amount_;
+                const double h = std::min(22.,lane*.68);
+                const double center = top + (j+.5)*lane;
+                p.setPen(Qt::NoPen);
+                p.setBrush(colour(*this,row.colour));
+                p.drawRoundedRect(QRectF(std::min(zero,zero+length),center-h/2,std::abs(length),h),3,3);
+                p.setPen(colour(*this,Role::Foreground));
+                const int room = width()-int(area.right())-6;
+                const auto number = p.fontMetrics().elidedText(QString::number(value,'g',6),Qt::ElideRight,room);
+                p.drawText(QRectF(area.right()+4,top+j*lane,room,lane),Qt::AlignRight|Qt::AlignVCenter,number);
+            }
+        }
+    } else if (type_ == ChartType::Pie) {
         double sum = 0;
         for (double v : series_.first().values)
             sum += std::max(0.0, v / scale);
@@ -1335,6 +1369,8 @@ void Chart::mouseMoveEvent(QMouseEvent* event) {
     auto index = std::clamp(static_cast<int>((event->position().x() - area.left()) /
                                                    area.width() * static_cast<double>(count)),
                                   0, static_cast<int>(count) - 1);
+    if (type_ == ChartType::HorizontalBar)
+        index = std::clamp(int((event->position().y()-area.top())/area.height()*count),0,int(count)-1);
     if (type_ == ChartType::Pie) {
         const auto delta = event->position() - area.center();
         const auto radius = std::min(area.width(), area.height()) / 2;

@@ -6,6 +6,7 @@
 #include <QClipboard>
 #include <QCompleter>
 #include <QHeaderView>
+#include <QLabel>
 #include <QSignalSpy>
 #include <QStandardItemModel>
 #include <QTest>
@@ -19,6 +20,24 @@ class DataTest : public QObject {
   private slots:
     void init() { install(*qApp, Theme::neutral(), MotionPolicy::Full); }
     void cleanup() { install(*qApp, Theme::neutral(), MotionPolicy::Reduced); }
+
+    void horizontalBarsPickByRow() {
+        install(*qApp,Theme::neutral(),MotionPolicy::Reduced);
+        Chart chart;
+        chart.setChartType(ChartType::HorizontalBar);
+        chart.setLabels({"Alpha","Beta"});
+        QVERIFY(chart.setSeries({{"Units",{-5,12}}}).has_value());
+        chart.resize(500,260);
+        chart.show();
+        QTest::qWait(10);
+        const auto hover=[&](int y) {
+            QMouseEvent e(QEvent::MouseMove,QPointF(180,y),QPointF(180,y),Qt::NoButton,Qt::NoButton,Qt::NoModifier);
+            QApplication::sendEvent(&chart,&e);
+            return chart.findChild<QLabel*>()->text();
+        };
+        QVERIFY(hover(50).contains("Alpha"));
+        QVERIFY(hover(180).contains("Beta"));
+    }
 
     void longFieldLabelsWrapWithoutWideningTheirSiblings() {
         Form form;
