@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23fa5023' d='M1 9 16 1l15 8-15 8z'/%3E%3Cpath fill='%23222220' d='m1 13 15 8 15-8v5l-15 8-15-8zm0 9 15 8 15-8v3l-15 8-15-8z'/%3E%3C/svg%3E">
+  <title>3cpp — C++ rendering for Three.js scenes</title>
+  <meta name="description" content="Try five WebGL 2 scenes, compare frame times with Three.js and migrate a JavaScript project to 3cpp.">
+  <link rel="stylesheet" href="/landing.css">
+  <link rel="stylesheet" href="./page.css">
+</head>
+<body id="top">
+<header><div class="wrap">
+  <a class="brand" href="/"><svg viewBox="0 0 32 32" width="31" aria-hidden="true"><path fill="#fa5023" d="M1 9 16 1l15 8-15 8z"/><path d="m1 13 15 8 15-8v5l-15 8-15-8zm0 9 15 8 15-8v3l-15 8-15-8z"/></svg>chadcn</a>
+  <nav><a href="#results">Benchmarks</a><a href="#install">Migrate</a><a class="launch" href="https://github.com/jasonkneen/3cpp">GitHub ↗</a></nav>
+</div></header>
+<main>
+<section class="hero"><div class="wrap">
+  <div>
+    <div class="meta"><i></i> C++ / WEBASSEMBLY / METAL</div>
+    <h1>3<span>cpp</span></h1>
+    <h2>Keep your Three.js scenes.<br>Render them in C++.</h2>
+    <p>3cpp replaces the Three.js runtime for supported scenes. Keep your JavaScript camera, lighting and animation code. Render with WebGL 2 or WebGPU in the browser, or Metal on macOS.</p>
+    <div class="actions"><a class="primary" href="#install">Migrate a project ↓</a><a href="#results">Benchmarks</a></div>
+  </div>
+  <div class="showcase">
+    <div class="stage">
+      <button id="play">Play Blue planet</button>
+    </div>
+    <div class="selector" aria-label="Choose a scene" role="group">
+      <button data-id="planet" aria-pressed="true">Blue planet</button>
+      <button data-id="glass">Glasshouse</button>
+      <button data-id="wave">Ripple</button>
+      <button data-id="city">Night city</button>
+      <button data-id="ocean">Last light</button>
+    </div>
+    <div class="caption"><span role="status">Choose a scene to run it here with WebGL 2.</span><button id="stop" hidden>Stop</button></div>
+  </div>
+</div></section>
+<section class="wrap directory" id="results">
+  <div class="meta"><i></i> BENCHMARKS &nbsp; / &nbsp; 28 DEC 2026</div>
+  <h2>Frame time vs Three.js r188</h2>
+  <p>On an Apple M3 Max running Chrome 159, 3cpp took less time per frame in <strong>15 of 15 WebGPU</strong> tests and <strong>10 of 15 WebGL</strong> tests.</p>
+  <table>
+    <thead><tr><th>Scene</th><th>WebGPU</th><th>WebGL</th></tr></thead>
+    <tbody>
+      <tr><td>2,000 meshes with shadows</td><td>−44.4%</td><td>−21.5%</td></tr>
+      <tr><td>1,000 materials</td><td>−40.5%</td><td>−23.5%</td></tr>
+      <tr><td>2,000 meshes</td><td>−31.7%</td><td>−6.6%</td></tr>
+      <tr><td>Glasshouse</td><td>—</td><td>+2.4%</td></tr>
+    </tbody>
+  </table>
+  <p>Lower is better. Each value is the median percentage change across paired batches from benchmark build <code>9f7a43de</code>. Glasshouse ran only on WebGL. Performance varies by scene, device and browser.</p>
+  <a class="more" href="https://github.com/jasonkneen/3cpp/tree/main/benchmarks">All 30 results and measurement details ↗</a>
+</section>
+<section id="install"><div class="wrap">
+  <h2>Migrate a Three.js project</h2>
+  <p>Start with the <a href="https://github.com/jasonkneen/3cpp#run">build prerequisites</a>. Build the browser package beside your app, then check the imports before changing your bundler.</p>
+  <pre><code>git clone https://github.com/jasonkneen/3cpp.git
+cd 3cpp
+npm ci
+WEB_ONLY=1 npm run build
+npm run build:port
+npm pack</code></pre>
+  <p>From your app directory, install the local package and preview the migration.</p>
+  <pre><code>npm install ../3cpp/3cpp-0.1.0.tgz
+npx --no-install 3cpp check .
+npx --no-install 3cpp port .</code></pre>
+  <p>Review custom shaders, addons and worker imports. Compare motion, controls and rendered frames before removing Three.js from the final build.</p>
+  <div class="actions"><a class="primary" href="https://github.com/jasonkneen/3cpp/tree/main/skills/port-threejs">Migration skill ↗</a><a href="https://github.com/jasonkneen/3cpp/blob/main/skills/port-threejs/references/support-table.md">Supported APIs ↗</a></div>
+</div></section>
+</main>
+<footer class="wrap"><span><strong>3cpp</strong> by Jason Kneen · MIT</span><a href="./licenses.txt">Licenses</a><a href="/">chadcn</a><a href="#top">Back to top ↑</a></footer>
+<script type="module" src="./player.js"></script>
+</body></html>

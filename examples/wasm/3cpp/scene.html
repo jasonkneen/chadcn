@@ -1,0 +1,15 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>3cpp WebGL 2 scene</title>
+<style>body{margin:0;background:#07080b;overflow:hidden}canvas{display:block;width:100vw;height:100vh;touch-action:none}</style>
+<body>
+<script type="importmap">{"imports":{"three":"./3cpp.js"}}</script>
+<script type="module">
+const id = location.hash.slice(1);
+function signal(state) { parent.postMessage({id,state},location.origin); }
+addEventListener("error",()=>signal("error"));
+try {
+  if (!["planet","glass","wave","city","ocean"].includes(id)) throw Error("Unknown scene");
+  await import("./"+id+".js");
+  requestAnimationFrame(()=>requestAnimationFrame(()=>signal("ready")));
+} catch (error) { console.error(error); signal("error"); }
+</script>
+</body></html>

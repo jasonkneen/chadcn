@@ -1,0 +1,34 @@
+.hero .wrap {grid-template-columns: minmax(0, .84fr) minmax(0, 1.16fr); gap: 5%}
+h1 {font-size:clamp(78px,9vw,124px);margin:14px 0 24px;letter-spacing:-.05em}
+.hero h2 {font-size:clamp(24px,2.4vw,34px);margin-bottom:16px;letter-spacing:-.045em}
+.hero p {font-size:17px}
+.stage {position:relative; aspect-ratio:1.66; border-radius:15px; overflow:hidden; background:#06070a url(planet.jpg) center/cover}
+iframe {width:100%;height:100%;border:0;display:block}
+#play {position:absolute;bottom:18px;left:18px;background:white;font-weight:600}
+#play:before {content:"";display:inline-block;border:5px solid transparent;border-left:8px solid var(--orange)}
+.selector,.caption {display:flex;flex-wrap:wrap;gap:6px;margin-top:14px;align-items:center}
+.selector button {background:#eaeae5;padding:8px 11px}
+.selector button[aria-pressed="true"] {background:var(--ink);color:white}
+.caption {justify-content:space-between;font-size:14px;color:#555551;min-height:28px;margin-top:8px}
+#stop {padding:4px 10px;background:white;border:1px solid var(--line)}
+button:hover {box-shadow:inset 0 0 0 1px #999}
+#results h2 {margin-top:16px}
+table {width:100%;border-collapse:collapse;margin:28px 0;font-variant-numeric:tabular-nums}
+td,th {padding:14px 0;text-align:right;border-bottom:1px solid var(--line)}
+th {font-size:14px;color:#666}
+td:first-child,th:first-child {text-align:left;width:55%}
+td:not(:first-child) {font-family:ui-monospace,monospace}
+.more, p a {text-decoration:underline;text-underline-offset:4px;font-weight:550;color:var(--ink)}
+.actions {flex-wrap:wrap}
+@media(max-width:900px){
+ .hero .wrap {grid-template-columns: minmax(0,1fr);gap:28px}
+ .hero p {max-width:62ch}
+ .hero h2 {font-size:30px}
+}
+@media(max-width:550px){
+ .actions a {padding:11px;font-size:14px}
+ h2 {font-size:29px}
+ table {font-size:13px}
+ .selector {gap:4px}
+ .selector button {font-size:12px;padding:7px 6px}
+}

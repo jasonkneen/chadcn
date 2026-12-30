@@ -24,12 +24,15 @@ await ensureWorkspace(workspace);
 
 const gallery = await realpath(new URL("../examples/wasm/", import.meta.url));
 const assets = new Set([
+  "/3cpp/index.html", "/3cpp/page.css", "/3cpp/player.js", "/3cpp/scene.html", "/3cpp/3cpp.js", "/3cpp/planet.js", "/3cpp/glass.js", "/3cpp/wave.js", "/3cpp/city.js", "/3cpp/ocean.js", "/3cpp/planet.jpg", "/3cpp/licenses.txt",
   "/gallery.html", "/landing.css", "/landing.js", "/layers.svg", "/dist/catalog.json",
   "/index.html", "/app.js", "/demo-agent.js", "/services.js", "/acp.js", "/cpp.js", "/wasi.js", "/compiler-worker.js",
   "/dist/qt/qtloader.js", "/dist/qt/shadcn_gallery.js", "/dist/qt/shadcn_gallery.wasm",
   "/dist/ftlc.wasm", "/dist/library.json", "/dist/shadcn_demo.wasm",
 ]);
 const mime = {
+  ".jpg": "image/jpeg",
+  ".txt": "text/plain; charset=utf-8",
   ".css": "text/css; charset=utf-8",
   ".svg": "image/svg+xml",
   ".html": "text/html; charset=utf-8",
@@ -50,7 +53,7 @@ const server = createServer(async (req, res) => {
   }
   if (api) return handle(req, res); // Preserve Origin, bodies and SSE streams unchanged.
 
-  const asset = pathname === "/" ? "/index.html" : pathname;
+  const asset = pathname === "/" ? "/index.html" : pathname === "/3cpp/" ? "/3cpp/index.html" : pathname;
   if (!assets.has(asset)) return res.writeHead(404).end();
   const file = join(gallery, asset);
   try {

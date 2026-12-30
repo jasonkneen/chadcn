@@ -7,6 +7,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 root = Path(__file__).resolve().parents[1]
 web = root / "examples/wasm"
 files = {name: web / name for name in (
+    "3cpp/index.html", "3cpp/page.css", "3cpp/player.js", "3cpp/scene.html", "3cpp/3cpp.js", "3cpp/planet.js", "3cpp/glass.js", "3cpp/wave.js", "3cpp/city.js", "3cpp/ocean.js", "3cpp/planet.jpg", "3cpp/licenses.txt",
     "index.html", "gallery.html", "layers.svg", "landing.css", "landing.js",
     "app.js", "demo-agent.js", "services.js", "acp.js", "cpp.js", "wasi.js", "compiler-worker.js",
     "dist/catalog.json", "dist/library.json", "dist/sources.json",
