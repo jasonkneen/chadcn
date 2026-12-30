@@ -240,6 +240,9 @@ void TaskCard::present(const WerkTask& task, bool previous, bool next) {
     title_->setText(task.title);
     setAccessibleName(task.title);
     using enum WerkTask::Status;
+    const auto fields = board_ ? board_->cardFields() : KanbanBoard::CardFields{};
+    key_->setVisible(fields.key);
+    status_->setVisible(fields.status);
     key_->setText(task.key.isEmpty() ? task.id : task.key);
     status_->setText(task.status == InStage ? tr("Open") : task.status == Waiting ? tr("Waiting") : statusName(task.status));
     auto font = title_->font();
@@ -249,12 +252,12 @@ void TaskCard::present(const WerkTask& task, bool previous, bool next) {
         return detail::ringColor(detail::ringTheme(owner), done ? Role::MutedForeground : Role::CardForeground);
     });
     QStringList parts;
-    if (!task.source.isEmpty() && task.source != QStringLiteral("Local")) parts << task.source;
-    if (!task.assignee.isEmpty()) parts << task.assignee;
-    if (task.plannedFor.isValid()) parts << locale().toString(task.plannedFor, QStringLiteral("MMM d"));
+    if (fields.source && !task.source.isEmpty() && task.source != QStringLiteral("Local")) parts << task.source;
+    if (fields.assignee && !task.assignee.isEmpty()) parts << task.assignee;
+    if (fields.date && task.plannedFor.isValid()) parts << locale().toString(task.plannedFor, QStringLiteral("MMM d"));
     const auto count = std::ranges::count(task.checklist, true, &WerkTask::Step::done);
     checks_->setText(tr("%1/%2").arg(count).arg(task.checklist.size()));
-    checklist_->setVisible(!task.checklist.isEmpty());
+    checklist_->setVisible(fields.checklist && !task.checklist.isEmpty());
     details_->setText(parts.join(QStringLiteral(" · ")));
     details_->setVisible(!parts.isEmpty());
     remove_->setVisible(!board_);
@@ -561,6 +564,14 @@ void KanbanBoard::arrangeColumns() {
         columns_.at(i).panel->setMinimumHeight(stacked ? 0 : 194);
     }
     scroll_->updateGeometry();
+}
+
+void KanbanBoard::setCardFields(CardFields fields) {
+    if (fields_ == fields) return;
+    fields_ = fields;
+    for (int i = 0; i < columns_.size(); ++i)
+        for (auto* item : columns_.at(i).cards)
+            item->present(item->task_, i > 0, i + 1 < columns_.size());
 }
 
 void KanbanBoard::refresh() {

@@ -100,6 +100,13 @@ class KanbanBoard : public QWidget {
     Q_OBJECT
   public:
     explicit KanbanBoard(QWidget* parent = nullptr);
+    /// Visibility affects presentation only. Existing cards retain focus and task data.
+    struct CardFields {
+        bool key = true, status = true, assignee = true, date = true, checklist = true, source = true;
+        bool operator==(const CardFields&) const = default;
+    };
+    [[nodiscard]] CardFields cardFields() const { return fields_; }
+    void setCardFields(CardFields fields);
     [[nodiscard]] QList<WerkStage> stages() const;
     [[nodiscard]] QList<WerkTask> tasks() const;
     bool setStages(const QList<WerkStage>& stages);
@@ -144,6 +151,7 @@ class KanbanBoard : public QWidget {
     TaskCard* dragSource(const QDropEvent* event) const;
     bool dropPosition(const QDropEvent* event, int& column, int& row);
     void arrangeColumns();
+    CardFields fields_;
     QList<Column> columns_;
     ScrollArea* scroll_;
     QWidget* entry_;

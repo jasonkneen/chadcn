@@ -79,6 +79,7 @@ QWidget* boardDemo(QWidget* parent) {
     actions->addWidget(link);
     layout->addLayout(actions);
     auto* board = new KanbanBoard(root);
+    board->setCardFields({.source = false});
     board->setStages({{"prepare", "Prepare"}, {"review", "Review", true}, {"done", "Done", false, true}});
     WerkTask docs{"DOC-7", "Update the release notes", "prepare"};
     docs.assignee = "Lou";

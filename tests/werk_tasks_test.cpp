@@ -30,6 +30,29 @@ class WerkTasksTest : public QObject {
         QCOMPARE(hints, board.stages().size());
     }
 
+    void fieldVisibilityPreservesCardsAndRecords() {
+        KanbanBoard board;
+        WerkTask task{"task-1", "Plan", board.stages().first().id};
+        task.assignee = "Morgan";
+        QVERIFY(board.addTask(task));
+        auto* card = board.card(task.id);
+        const auto records = board.tasks();
+        auto visible = [card](const QString& text) {
+            for (auto* label : card->findChildren<QLabel*>())
+                if (label->text() == text && !label->isHidden()) return true;
+            return false;
+        };
+        QVERIFY(visible(task.id) && visible(task.assignee));
+        QSignalSpy changes(&board, &KanbanBoard::tasksChanged);
+        board.setCardFields({.key = false, .assignee = false});
+        QVERIFY(!visible(task.id) && !visible(task.assignee));
+        QCOMPARE(card, board.card(task.id));
+        QVERIFY(records == board.tasks());
+        QCOMPARE(changes.count(), 0);
+        board.setCardFields({});
+        QVERIFY(visible(task.id) && visible(task.assignee));
+    }
+
     void snapshotsAreAtomicAndPreserveIds() {
         KanbanBoard board;
         QVERIFY(board.setStages({{"a", "Queue"}, {"b", "Build"}}));
