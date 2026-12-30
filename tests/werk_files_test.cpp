@@ -2,7 +2,9 @@
 #include <shadcn/werk_files.hpp>
 
 #include <QApplication>
+#include <QDrag>
 #include <QDragEnterEvent>
+#include <QTimer>
 #include <QDropEvent>
 #include <QMimeData>
 #include <QSignalSpy>
@@ -89,6 +91,57 @@ private slots:
         QCOMPARE(renamed.first().at(0).toString(), "thread:1");
         QCOMPARE(renamed.first().at(1).toString(), "New title");
         QCOMPARE(path.title(), "<b>literal</b>");
+    }
+
+    void dockDragOverNativeContent() {
+        if (QApplication::platformName() != "offscreen") QSKIP("Requires Qt's in-process drag loop");
+        PaneManager panes;
+        panes.resize(680, 520);
+        const auto first = panes.activePane();
+        auto* native = new QWidget;
+        native->setAttribute(Qt::WA_NativeWindow);
+        QVERIFY(panes.addTab({"chat", "Chat"}, new QWidget));
+        QVERIFY(panes.addTab({"web", "Browser"}, native));
+        panes.show();
+        QTRY_VERIFY(native->isVisible() && native->width() > 400);
+        auto& bar = *panes.strip(first)->findChild<QTabBar*>();
+        QApplication::processEvents();
+        const auto start = bar.tabRect(1).center();
+        const auto target = native->mapToGlobal(QPoint(native->width()-10, native->height()/2));
+        struct ObserveDock : QObject {
+            PaneManager* owner{};
+            QRect area;
+            QPointer<QWidget> cover;
+            bool eventFilter(QObject* object, QEvent* event) override {
+                if (event->type() == QEvent::Show) {
+                    auto* widget = qobject_cast<QWidget*>(object);
+                    if (widget && widget->isWindow() && widget->parentWidget() == owner && widget->acceptDrops()) {
+                        cover = widget;
+                        area = QRect(widget->mapToGlobal(QPoint()), widget->size());
+                    }
+                }
+                return false;
+            }
+        } observer;
+        observer.owner = &panes;
+        qApp->installEventFilter(&observer);
+        QTest::mousePress(&bar, Qt::LeftButton, {}, start);
+        QTimer::singleShot(100, &panes, []{ QDrag::cancel(); });
+        const QPoint outside(start.x(), bar.height()+24);
+        QMouseEvent drag(QEvent::MouseMove, outside, bar.mapToGlobal(outside),
+                         Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(&bar, &drag);
+        QTest::mouseRelease(&bar, Qt::LeftButton, {}, outside);
+        qApp->removeEventFilter(&observer);
+        QVERIFY(observer.area.contains(target));
+        QCOMPARE(observer.area.size(), panes.size());
+        QVERIFY(!observer.cover || !observer.cover->isVisible());
+        QVERIFY(panes.dockTabAt("web", panes.mapFromGlobal(target)));
+        QCOMPARE(panes.paneIds().size(), 2);
+        QCOMPARE(panes.page("web"), native);
+        QVERIFY(panes.paneOf("web") != first);
+        for (auto* top : QApplication::topLevelWidgets())
+            QVERIFY(top->parentWidget() != &panes || !top->isVisible());
     }
 
     void splitsRespectColumnsAndReflowInsideTheirParent() {

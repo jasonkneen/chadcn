@@ -6,6 +6,7 @@
 #include <QPointer>
 #include <QSignalSpy>
 #include <QTest>
+#include <QWheelEvent>
 #include <shadcn/canvas.hpp>
 #include <shadcn/widgets.hpp>
 
@@ -53,6 +54,54 @@ class CanvasTest final : public QObject {
 private slots:
     void initTestCase() {
         install(*qApp, Theme::neutral(ColorMode::Light), MotionPolicy::Reduced);
+    }
+
+    void scrollOverflowWithinCard() {
+        Canvas canvas;
+        auto graph = portGraph();
+        for (int i = 0; i < 80; ++i) graph.nodes[0].content += QString::number(i) + " row\n";
+        graph.nodes[1].content = "short";
+        QVERIFY(canvas.setGraph(graph));
+        canvas.clearHistory();
+        showCanvas(canvas);
+        const auto a = screen(canvas, canvas.nodeLayout("a").header.center());
+        const auto b = screen(canvas, canvas.nodeLayout("b").header.center());
+        const auto pan = canvas.pan();
+        const auto zoom = canvas.zoom();
+        const auto wheel = [&](QPoint pos, int pixels, int notch = 0, Qt::KeyboardModifiers keys = {}) {
+            QWheelEvent e(pos, canvas.mapToGlobal(pos), {0,pixels}, {0,notch}, {}, keys, Qt::ScrollUpdate, false);
+            QApplication::sendEvent(&canvas, &e);
+            QVERIFY(e.isAccepted());
+        };
+        QVERIFY(canvas.nodeScrollMaximum("a") > 500);
+        QCOMPARE(canvas.nodeScrollMaximum("b"), 0.);
+        wheel(a, 100);
+        const auto initial = canvas.grab().toImage();
+        wheel(a, -36);
+        QCOMPARE(canvas.nodeScrollOffset("a"), 36. / zoom);
+        QVERIFY(initial != canvas.grab().toImage());
+        wheel(a, 0, -120);
+        QVERIFY(canvas.nodeScrollOffset("a") > 36. / zoom);
+        wheel(a, -50000);
+        wheel(a, -30);
+        QCOMPARE(canvas.nodeScrollOffset("a"), canvas.nodeScrollMaximum("a"));
+        QCOMPARE(canvas.pan(), pan);
+        QCOMPARE(canvas.zoom(), zoom);
+        QVERIFY(!canvas.canUndo());
+        auto policy = canvas.wheelPolicy();
+        policy.chain = true;
+        canvas.setWheelPolicy(policy);
+        wheel(a, -10);
+        QCOMPARE(canvas.pan(), pan + QPointF(0,-10));
+        canvas.setPan(pan);
+        wheel(b, -22);
+        QCOMPARE(canvas.pan(), pan + QPointF(0,-22));
+        canvas.setPan(pan);
+        wheel(a, 0, 120, Qt::ControlModifier);
+        QVERIFY(canvas.zoom() > zoom);
+        QVERIFY(canvas.setNodeOutput("a", "done", {}, CanvasNodeStatus::Succeeded));
+        QCOMPARE(canvas.nodeScrollMaximum("a"), 0.);
+        QCOMPARE(canvas.nodeScrollOffset("a"), 0.);
     }
 
     void activityIsPresentationOnly() {

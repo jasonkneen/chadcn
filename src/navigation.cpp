@@ -181,8 +181,8 @@ QString menuStyle(const QWidget& widget, const QString& extra = {}) {
     const auto border = rgb(colour(widget, Role::Border));
     const auto muted = rgb(colour(widget, Role::MutedForeground));
     return QStringLiteral(
-               "QMenu { background:%1; color:%2; border:1px solid %3; border-radius:8px; padding:4px; }"
-               "QMenu::item { padding:5px 10px; border-radius:6px; }"
+               "QMenu { background:%1; color:%2; border:1px solid %3; border-radius:10px; padding:5px; }"
+               "QMenu::item { padding:6px 14px 6px 10px; border-radius:5px; }"
                "QMenu::item:selected { background:%4; color:%5; }"
                "QMenu::item:disabled { color:%6; }"
                "QMenu::separator { height:1px; background:%3; margin:4px 0; }%7")
@@ -1416,6 +1416,8 @@ void Menubar::paintEvent(QPaintEvent* event) {
 }
 
 DropdownMenu::DropdownMenu(QWidget* parent) : QMenu(parent), radioGroup_(new QActionGroup(this)) {
+    setWindowFlag(Qt::FramelessWindowHint);
+    setAttribute(Qt::WA_TranslucentBackground);
     setStyleSheet(menuStyle(*this));
     observeTheme(*this, [this] { setStyleSheet(menuStyle(*this)); });
     setSeparatorsCollapsible(false);
@@ -1455,7 +1457,12 @@ QAction& DropdownMenu::addLabel(const QString& text) {
 
 void DropdownMenu::addSeparatorLine() { addSeparator(); }
 
-QMenu& DropdownMenu::addSubmenu(const QString& text) { return *QMenu::addMenu(text); }
+QMenu& DropdownMenu::addSubmenu(const QString& text) {
+    auto* menu = new DropdownMenu(this);
+    menu->setTitle(text);
+    addMenu(menu);
+    return *menu;
+}
 
 ContextMenu::ContextMenu(QWidget* parent) : DropdownMenu(parent) {}
 

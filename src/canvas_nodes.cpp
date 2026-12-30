@@ -406,8 +406,46 @@ void paintMediaWell(QPainter& p, const QRectF& box, const CanvasAppearance& look
 
 } // namespace
 
+void CanvasText::measure(const QString& text, const QFont& base, const CanvasNodeLayout& layout,
+                         const CanvasAppearance& look) {
+    auto box = layout.body;
+    if (look.preset == CanvasPreset::Studio) box.adjust(10, 7, -10, -7);
+    if (box.isEmpty() || text.isEmpty()) {
+        maximum = 0;
+        if (text.isEmpty()) *this = {};
+        return;
+    }
+    const auto body = sizedFont(base, look.bodyPixels);
+    if (!lines || width != box.width() || source != text || font != body) {
+        width = box.width();
+        source = text;
+        font = body;
+        auto normalized = text;
+        normalized.replace(QStringLiteral("\r\n"), QStringLiteral("\n"));
+        normalized.replace(QChar::CarriageReturn, QChar::LineSeparator);
+        normalized.replace(QChar::LineFeed, QChar::LineSeparator);
+        lines = std::make_shared<QTextLayout>(normalized, font);
+        QTextOption options;
+        options.setWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
+        lines->setTextOption(options);
+        lines->setCacheEnabled(true);
+        height = 0;
+        lines->beginLayout();
+        for (;;) {
+            auto line = lines->createLine();
+            if (!line.isValid()) break;
+            line.setLineWidth(width);
+            line.setPosition({0, height});
+            height += line.height();
+        }
+        lines->endLayout();
+    }
+    maximum = std::max(0., height - box.height());
+    offset = std::clamp(offset, 0., maximum);
+}
+
 void paintCanvasNode(QPainter& p, const CanvasNodeData& node, const CanvasNodeLayout& layout,
-                     const CanvasAppearance& look, bool selected, bool hasWidget) {
+                     const CanvasAppearance& look, bool selected, const CanvasText* text) {
     p.save();
     p.setRenderHint(QPainter::Antialiasing);
     const auto base = p.font();
@@ -448,16 +486,25 @@ void paintCanvasNode(QPainter& p, const CanvasNodeData& node, const CanvasNodeLa
     if (flow || dense) p.fillRect(QRectF(r.left(), layout.header.top(), 3, layout.header.height()), accent);
     paintHeading(p, node, layout, look, accent, base);
     paintLabels(p, layout, look, base);
-    if (!hasWidget && !layout.body.isEmpty()) {
+    if (text && !layout.body.isEmpty()) {
         auto box = layout.body;
         if (media) {
             paintMediaWell(p, box, look, accent);
             box.adjust(10, 7, -10, -7);
         }
-        if (!node.content.isEmpty() && !box.isEmpty()) {
-            p.setFont(bodyFont);
+        if (text->lines && !box.isEmpty()) {
+            p.save();
+            p.setClipRect(box, Qt::IntersectClip);
             p.setPen(look.foreground);
-            p.drawText(box, Qt::AlignLeft | Qt::AlignTop | Qt::TextWordWrap, node.content);
+            text->lines->draw(&p, box.topLeft() - QPointF(0, text->offset), {}, box);
+            p.restore();
+            if (text->maximum > 0) {
+                const double thumb = std::min(box.height(), std::max(12., box.height() * box.height() / text->height));
+                const double y = box.top() + (box.height() - thumb) * text->offset / text->maximum;
+                p.setPen(Qt::NoPen);
+                p.setBrush(ringAlpha(look.muted, .6));
+                p.drawRoundedRect(QRectF(box.right() + 2, y, 3, thumb), 1.5, 1.5);
+            }
         }
     }
     if (!layout.footer.isEmpty()) {

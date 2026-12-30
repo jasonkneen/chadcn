@@ -751,6 +751,13 @@ PanelHeader::PanelHeader(QWidget* parent)
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
 }
 
+void PanelHeader::setCompact(bool enabled) {
+    auto* row = layout()->itemAt(0)->layout();
+    const int y = enabled ? 4 : 9;
+    row->setContentsMargins(12, y, 12, y);
+    content_->setContentsMargins(8, 0, 8, enabled ? 0 : 8);
+}
+
 void PanelHeader::setTitle(const QString& text) {
     put(*title_, text);
     setAccessibleName(text);

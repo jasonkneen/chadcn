@@ -86,7 +86,10 @@ void clearMenu(QMenu& menu) {
 }
 
 void edgeMenu(QMenu& menu, const QString& label, const std::function<void(Qt::Edge)>& callback) {
-    auto* sub = menu.addMenu(werkIcon("split-horizontal"), label);
+    auto* sub = new DropdownMenu(&menu);
+    sub->setTitle(label);
+    sub->setIcon(werkIcon("split-horizontal"));
+    menu.addMenu(sub);
     const auto add = [sub, callback](const QString& title, Qt::Edge edge) {
         const auto name = edge == Qt::RightEdge ? "panel-right" : edge == Qt::LeftEdge ? "panel-left" :
                           edge == Qt::TopEdge ? "panel-top" : "panel-bottom";
@@ -617,7 +620,7 @@ bool DocumentTabStrip::eventFilter(QObject* watched, QEvent* event) {
                 mime->setData(tabMime, id.toUtf8());
                 drag->setMimeData(mime);
                 drag->setPixmap(bar_->grab(bar_->tabRect(indexOf(id))));
-                drag->exec(Qt::MoveAction);
+                managerOf(this)->execDockDrag(drag);
             }
         }
         return true;
@@ -1174,6 +1177,64 @@ QString PaneManager::splitTab(const QString& tabId, const QString& paneId, Qt::E
     return dest;
 }
 
+// A WKWebView or another embedded native window owns its drag events. During
+// docking only, keep a transparent input window above the stack. Its geometry
+// matches the manager so the regular drop path and indicator work unchanged.
+class DockSurface final : public QWidget {
+public:
+    explicit DockSurface(PaneManager* owner)
+        : QWidget(owner, Qt::Tool | Qt::FramelessWindowHint | Qt::NoDropShadowWindowHint |
+                         Qt::WindowDoesNotAcceptFocus), manager(owner) {
+        setAttribute(Qt::WA_TranslucentBackground);
+        setAttribute(Qt::WA_ShowWithoutActivating);
+        setAcceptDrops(true);
+        setGeometry(QRect(owner->mapToGlobal(QPoint()), owner->size()));
+    }
+    std::function<void(QDropEvent*, bool)> route;
+protected:
+    void paintEvent(QPaintEvent*) override {
+        QPainter p(this);
+        p.fillRect(rect(), QColor(0, 0, 0, 1));
+    }
+    void dragEnterEvent(QDragEnterEvent* e) override { acceptMove(e); }
+    void dragMoveEvent(QDragMoveEvent* e) override { route(e, false); }
+    void dropEvent(QDropEvent* e) override { route(e, true); }
+    void dragLeaveEvent(QDragLeaveEvent*) override { if (manager) clear(); }
+public:
+    std::function<void()> clear;
+private:
+    QPointer<PaneManager> manager;
+};
+
+void PaneManager::execDockDrag(QDrag* drag, DockHandler open) {
+    if (!drag || dragSource_) return;
+    QPointer<PaneManager> self(this);
+    dragSource_ = drag->source();
+    openDragged_ = std::move(open);
+    bool cover = bool(openDragged_);
+    for (auto* child : findChildren<QWidget*>())
+        if (child->isVisible() && child->testAttribute(Qt::WA_NativeWindow)) { cover = true; break; }
+    QPointer<DockSurface> surface;
+    if (cover) {
+        surface = new DockSurface(this);
+        surface->route = [this](QDropEvent* e, bool drop) { handleDrag(e, drop); };
+        surface->clear = [this]{ indicator_->hide(); };
+        indicator_->setParent(surface);
+        surface->show();
+        surface->raise();
+    }
+    drag->exec(Qt::MoveAction);
+    if (!self) return;
+    indicator_->hide();
+    if (surface) {
+        indicator_->setParent(this);
+        surface->hide();
+        surface->deleteLater();
+    }
+    dragSource_.clear();
+    openDragged_ = {};
+}
+
 void PaneManager::dragEnterEvent(QDragEnterEvent* event) {
     const auto* source = qobject_cast<DocumentTabStrip*>(event->source());
     if (source && managerOf(source) == this && event->mimeData()->hasFormat(tabMime)) acceptMove(event);
@@ -1185,9 +1246,29 @@ void PaneManager::handleDrag(QDropEvent* event, bool drop) {
     indicator_->hide();
     const auto tabId = draggedTab(event);
     const auto source = paneOf(tabId);
-    if (source.isEmpty() || strip(source) != event->source()) return;
-    const auto point = event->position().toPoint();
+    const bool external = openDragged_ && dragSource_ && event->source() == dragSource_;
+    if (!external && (source.isEmpty() || strip(source) != event->source())) return;
+    if (routeDock(tabId, event->position().toPoint(), drop, external)) acceptMove(event);
+}
+
+bool PaneManager::dockTabAt(const QString& tabId, const QPoint& point) {
+    return !paneOf(tabId).isEmpty() && routeDock(tabId, point, true, false);
+}
+
+bool PaneManager::routeDock(const QString& tabId, const QPoint& point, bool drop, bool external) {
+    const auto source = external ? QString{} : paneOf(tabId);
     for (auto* pane : std::as_const(panes_)) {
+        auto* tabs = pane->tabs;
+        if (tabs->isVisible() && tabs->rect().contains(tabs->mapFrom(this, point))) {
+            if (drop) {
+                if (external) openDragged_(pane->id, {});
+                else {
+                    auto& bar = tabs->tabBar();
+                    return moveTab(tabId, pane->id, bar.tabAt(bar.mapFrom(this, point)));
+                }
+            }
+            return true;
+        }
         auto* body = pane->stack;
         const QRect area(body->mapTo(this, QPoint()), body->size());
         if (!area.contains(point)) continue;
@@ -1195,13 +1276,16 @@ void PaneManager::handleDrag(QDropEvent* event, bool drop) {
         const double y = double(point.y() - area.top()) / area.height();
         const auto distance = std::min({x, 1 - x, y, 1 - y});
         const bool split = distance < 0.25;
-        if (source == pane->id && (!split || pane->tabs->count() < 2)) return;
+        if (source == pane->id && (!split || pane->tabs->count() < 2)) return false;
         const auto edge = distance == x ? Qt::LeftEdge : distance == y ? Qt::TopEdge :
                           distance == 1 - x ? Qt::RightEdge : Qt::BottomEdge;
         if (drop) {
+            if (external) {
+                openDragged_(pane->id, split ? Qt::Edges(edge) : Qt::Edges{});
+                return true;
+            }
             const bool moved = split ? !splitTab(tabId, pane->id, edge).isEmpty() : moveTab(tabId, pane->id);
-            if (moved) acceptMove(event);
-            return;
+            return moved;
         }
         QRect zone = area;
         if (split) {
@@ -1215,9 +1299,9 @@ void PaneManager::handleDrag(QDropEvent* event, bool drop) {
         indicator_->setGeometry(zone);
         indicator_->raise();
         indicator_->show();
-        acceptMove(event);
-        return;
+        return true;
     }
+    return false;
 }
 
 void PaneManager::dragMoveEvent(QDragMoveEvent* event) { handleDrag(event, false); }

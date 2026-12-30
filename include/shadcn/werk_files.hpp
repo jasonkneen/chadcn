@@ -11,6 +11,7 @@
 #include <QTabBar>
 #include <QTreeView>
 
+class QDrag;
 class QGraphicsView;
 class QMimeData;
 class QStandardItemModel;
@@ -173,6 +174,11 @@ public:
     void setStackBelow(int width, int minimumColumnWidth = 120);
     /// Suppress the inner outline when a surrounding workspace already draws a frame.
     void setPaneFramesVisible(bool visible);
+    // Use the same drop geometry for a docked tab or a host document from outside the strip.
+    using DockHandler = std::function<void(const QString& pane, Qt::Edges edge)>;
+    void execDockDrag(QDrag* drag, DockHandler open = {});
+    /// Dock at a manager-local position using the same snap zones as drag and drop.
+    bool dockTabAt(const QString& tabId, const QPoint& point);
 signals:
     void activePaneChanged(const QString& paneId);
     void currentChanged(const QString& tabId);
@@ -198,6 +204,9 @@ private:
     void removePane(Pane* pane);
     void syncCurrent();
     void handleDrag(QDropEvent* event, bool drop);
+    bool routeDock(const QString& tabId, const QPoint& point, bool drop, bool external);
+    DockHandler openDragged_;
+    QPointer<QObject> dragSource_;
     QList<Pane*> panes_;
     QVBoxLayout* layout_;
     QWidget* indicator_;

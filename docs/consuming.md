@@ -102,3 +102,13 @@ for custom shaders, the native gallery and the WebAssembly build.
   Tool approval requires a nonempty call ID in the ApprovalRequested state in the current step. Static and dynamic tool parts keep separate identities.
 - Recompile hosts against the current headers. The checkpoint record layout
   changed, and the static SDK does not promise binary compatibility.
+
+### Reading Canvas cards
+
+The wheel and two-finger scroll move the body of an overflowing native text node.
+The pointer can be anywhere on the card. At either limit the board stays still.
+Short cards and empty space pan the board. Ctrl or Command plus wheel zooms.
+Page Up and Page Down read a selected card. Reading positions are transient per
+node and do not change the graph or its undo history. Use CanvasWheelPolicy
+and setWheelPolicy to change overflow, background, modified or boundary routing.
+Custom widget and painter nodes own their content and input.

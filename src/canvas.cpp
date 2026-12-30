@@ -173,6 +173,25 @@ struct Canvas::State {
     CanvasEdgeData defaults;
     CanvasEdgeAnimation mode = CanvasEdgeAnimation::Graph;
     QSet<QString> animated;
+    CanvasWheelPolicy wheel;
+    QHash<QString, detail::CanvasText> reading;
+    detail::CanvasText* textFor(const CanvasNodeData& node) {
+        if (q.nodeWidget(node.id) || painters.contains(node.kind)) return nullptr;
+        auto& text = reading[node.id];
+        text.measure(node.content, q.font(), *layouts.constFind(node.id), look);
+        return &text;
+    }
+    detail::CanvasText* textFor(const QString& id) {
+        const auto* node = graph().node(id);
+        return node ? textFor(*node) : nullptr;
+    }
+    bool scroll(detail::CanvasText& text, double distance) {
+        const double next = std::clamp(text.offset + distance, 0., text.maximum);
+        if (next == text.offset) return false;
+        text.offset = next;
+        q.update();
+        return true;
+    }
 
     ConnectionValidator validator;
     QHash<QString, NodePainter> painters;
@@ -398,6 +417,7 @@ struct Canvas::State {
             bounds |= layout.rect;
             layouts.insert(n.id, std::move(layout));
         }
+        reading.removeIf([this](auto it) { return !layouts.contains(it.key()); });
         for (const auto& group : graph().groups) {
             QRectF box;
             for (const auto& id : group.nodeIds) box |= layouts.constFind(id)->rect;
@@ -936,6 +956,17 @@ QWidget* Canvas::nodeWidget(const QString& id) const {
     return nullptr;
 }
 
+void Canvas::setWheelPolicy(CanvasWheelPolicy policy) { d->wheel = policy; }
+CanvasWheelPolicy Canvas::wheelPolicy() const { return d->wheel; }
+double Canvas::nodeScrollOffset(const QString& id) const {
+    const auto* text = d->textFor(id);
+    return text && text->maximum > 0 ? text->offset : 0;
+}
+double Canvas::nodeScrollMaximum(const QString& id) const {
+    const auto* text = d->textFor(id);
+    return text ? text->maximum : 0;
+}
+
 void Canvas::setEdgeAnimation(CanvasEdgeAnimation mode) {
     if (mode == d->mode) return;
     d->mode = mode;
@@ -1238,13 +1269,27 @@ void Canvas::mouseDoubleClickEvent(QMouseEvent* event) {
 }
 
 void Canvas::wheelEvent(QWheelEvent* event) {
-    if (event->modifiers() & (Qt::ControlModifier | Qt::MetaModifier)) {
-        const auto dy = event->angleDelta().isNull() ? event->pixelDelta().y() : event->angleDelta().y();
-        d->zoomAt(event->position(), zoom() * std::exp(dy / 1200.));
-    } else {
-        setPan(pan() + (event->pixelDelta().isNull() ? QPointF(event->angleDelta()) / 2. : QPointF(event->pixelDelta())));
-    }
     event->accept();
+    const auto policy = d->wheel;
+    const bool modified = event->modifiers() & (Qt::ControlModifier | Qt::MetaModifier);
+    auto* text = d->textFor(d->nodeAt(event->position()));
+    const bool overflow = text && text->maximum > 0;
+    auto action = modified ? policy.modified : overflow ? policy.overflow : policy.background;
+    const auto pixels = event->pixelDelta();
+    const auto angle = event->angleDelta();
+    if (action == CanvasWheelAction::Scroll && overflow) {
+        // Trackpads report screen pixels, while wheel notches advance logical text lines.
+        const double dy = pixels.isNull() ? angle.y() / 120. * QApplication::wheelScrollLines() *
+            QFontMetricsF(text->font).lineSpacing() : pixels.y() / zoom();
+        if (dy == 0 || d->scroll(*text, -dy) || !policy.chain) return;
+        action = policy.background;
+    }
+    if (action == CanvasWheelAction::Zoom) {
+        const auto dy = angle.isNull() ? pixels.y() : angle.y();
+        d->zoomAt(event->position(), zoom() * std::exp(dy / 1200.));
+    } else if (action == CanvasWheelAction::Pan) {
+        setPan(pan() + (pixels.isNull() ? QPointF(angle) / 2. : QPointF(pixels)));
+    }
 }
 
 void Canvas::keyPressEvent(QKeyEvent* event) {
@@ -1257,6 +1302,13 @@ void Canvas::keyPressEvent(QKeyEvent* event) {
         return;
     }
     if (d->drag != State::Drag::None) return;
+    if (!event->modifiers() && (key == Qt::Key_PageUp || key == Qt::Key_PageDown)) {
+        if (auto* text = d->textFor(selectedNode()); text && text->maximum > 0) {
+            const auto page = (text->height - text->maximum) * .9;
+            d->scroll(*text, key == Qt::Key_PageUp ? -page : page);
+            return;
+        }
+    }
     if (!event->modifiers() || event->modifiers() == Qt::ShiftModifier) {
         const bool backwards = event->modifiers().testFlag(Qt::ShiftModifier);
         if (key == Qt::Key_N) return d->cycleNode(backwards);
@@ -1418,7 +1470,7 @@ void Canvas::paintContent(QPainter& p, bool gpu) {
             p.save();
             paint(p, n, geometry, selected);
             p.restore();
-        } else detail::paintCanvasNode(p, n, geometry, style, selected, nodeWidget(n.id) != nullptr);
+        } else detail::paintCanvasNode(p, n, geometry, style, selected, d->textFor(n));
         for (const auto& item : geometry.ports) {
             const Socket handle{n.id, item.port.id};
             detail::paintCanvasPort(p, item, style, handle == d->hover || handle == d->origin ||

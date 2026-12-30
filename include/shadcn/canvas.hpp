@@ -73,6 +73,14 @@ struct CanvasNodeData {
 /// Animated runs a dot along the route. Temporary draws a dashed line.
 /// Graph respects serialized styles. Active follows queued or running endpoints.
 enum class CanvasEdgeAnimation { Graph, Never, Active, Always };
+
+enum class CanvasWheelAction { Scroll, Pan, Zoom, None };
+struct CanvasWheelPolicy {
+    CanvasWheelAction overflow = CanvasWheelAction::Scroll;
+    CanvasWheelAction background = CanvasWheelAction::Pan;
+    CanvasWheelAction modified = CanvasWheelAction::Zoom;
+    bool chain = false; // Route outward scroll at a text boundary to the background.
+};
 enum class CanvasEdgeStyle { Solid, Animated, Temporary };
 enum class CanvasEdgeRoute { Auto, Bezier, Straight, Orthogonal, SmoothStep };
 enum class CanvasArrow { Auto, None, Start, End, Both };
@@ -183,6 +191,11 @@ public:
     void setConnectionValidator(ConnectionValidator validator);
     [[nodiscard]] bool canConnect(const CanvasEdgeData& edge, QString* error = nullptr) const;
     bool connectPorts(const QString& source, const QString& output, const QString& target, const QString& input);
+    /// Input routing and per-node reading positions are view state, independent of graph history.
+    void setWheelPolicy(CanvasWheelPolicy policy);
+    [[nodiscard]] CanvasWheelPolicy wheelPolicy() const;
+    [[nodiscard]] double nodeScrollOffset(const QString& id) const;
+    [[nodiscard]] double nodeScrollMaximum(const QString& id) const;
     void setEdgeAnimation(CanvasEdgeAnimation mode);
     [[nodiscard]] CanvasEdgeAnimation edgeAnimation() const;
     [[nodiscard]] bool edgeAnimated(const QString& id) const;

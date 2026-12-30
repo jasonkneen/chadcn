@@ -111,6 +111,7 @@ class PanelHeader : public QFrame {
     Q_OBJECT
 public:
     explicit PanelHeader(QWidget* parent = nullptr);
+    void setCompact(bool enabled);
     void setTitle(const QString& title);
     void setCount(int count);
     [[nodiscard]] QHBoxLayout& titleSlot() { return *titleSlot_; }
