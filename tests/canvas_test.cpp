@@ -119,6 +119,12 @@ private slots:
         const auto pan = canvas.pan();
         QVERIFY(canvas.setNodeOutput("b", "partial", "Receiving", CanvasNodeStatus::Running));
         QVERIFY(canvas.edgeAnimated("edge"));
+        QSignalSpy changes(&canvas, &Canvas::graphChanged);
+        QVERIFY(canvas.setNodeOutput("b", "partial", "Receiving", CanvasNodeStatus::Running));
+        QCOMPARE(changes.count(), 0);
+        QVERIFY(canvas.setNodeOutput("b", "more", "Receiving", CanvasNodeStatus::Running));
+        QCOMPARE(changes.count(), 1);
+        QCOMPARE(canvas.graph().node("b")->content, QString("more"));
         canvas.setEdgeAnimation(CanvasEdgeAnimation::Never);
         QVERIFY(!canvas.edgeAnimated("edge"));
         canvas.setEdgeAnimation(CanvasEdgeAnimation::Active);

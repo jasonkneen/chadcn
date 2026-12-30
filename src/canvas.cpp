@@ -977,7 +977,11 @@ CanvasEdgeAnimation Canvas::edgeAnimation() const { return d->mode; }
 bool Canvas::edgeAnimated(const QString& id) const { return d->animated.contains(id); }
 
 bool Canvas::setNodeOutput(const QString& id, const QString& content, const QString& footer, CanvasNodeStatus status) {
-    if (!graph().node(id)) return false;
+    const auto* current = graph().node(id);
+    if (!current) return false;
+    const bool transition = current->status != status;
+    if (!transition && current->content == content && current->footer == footer) return true;
+    const bool resized = current->footer.isEmpty() != footer.isEmpty();
     const auto patch = [&](Snapshot& snapshot) {
         if (!snapshot.graph.node(id)) return;
         for (auto& n : snapshot.graph.nodes) if (n.id == id) {
@@ -987,7 +991,6 @@ bool Canvas::setNodeOutput(const QString& id, const QString& content, const QStr
             break;
         }
     };
-    const bool transition = graph().node(id)->status != status;
     patch(d->state);
     patch(d->before);
     if (transition || status != CanvasNodeStatus::Running) {
@@ -995,8 +998,13 @@ bool Canvas::setNodeOutput(const QString& id, const QString& content, const QStr
         for (auto& snapshot : d->future) patch(snapshot);
     }
     if (transition) d->timeAnimation();
-    d->rebuild();
-    d->arrange();
+    // Streamed text does not change ports, routes or editor bounds.
+    if (resized) {
+        d->rebuild();
+        d->arrange();
+    } else {
+        update();
+    }
     emit graphChanged();
     return true;
 }

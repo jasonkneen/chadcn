@@ -10,6 +10,7 @@
 #include <QApplication>
 #include <QDir>
 #include <QSignalSpy>
+#include <private/qrhiwidget_p.h>
 #include <QTest>
 
 using namespace shadcn;
@@ -333,6 +334,34 @@ private slots:
         hardware(scene);
     }
 #endif
+
+    void steadyPaintAvoidsSynchronousOffscreenFrame() {
+        QVERIFY(gpu::install());
+        int asynchronous = 0;
+        QWidget widget;
+        widget.resize(320, 190);
+        QVERIFY(gpu::attach(widget, [&](cpp3::ui::Frame& frame) {
+            // Check the actual submission path, independent of GPU load.
+            // Qt waits for completion at the end of a QRhi offscreen frame.
+            auto* surface = widget.findChild<QRhiWidget*>("shadcn3cppSurface");
+            if (surface) {
+                auto* d = static_cast<QRhiWidgetPrivate*>(QWidgetPrivate::get(surface));
+                if (d->rhi && !d->rhi->isRecordingFrame()) ++asynchronous;
+            }
+            frame.shader({0,0,320,190}, 12, 1, {1,0,0,1}, {0,0,1,1}, {2,1});
+        }));
+        widget.show();
+        QTRY_VERIFY(gpu::statistics(widget).frames > 0);
+        for (int i = 0; i < 3; ++i) {
+            const auto before = asynchronous;
+            gpu::requestFrame(widget);
+            QTRY_VERIFY(asynchronous > before);
+            hardware(widget);
+            const auto frames = gpu::statistics(widget).frames;
+            widget.resize(widget.width() + 16, widget.height() + 8);
+            QTRY_VERIFY(gpu::statistics(widget).frames > frames);
+        }
+    }
 
     void customUpdates() {
         QVERIFY(gpu::install());

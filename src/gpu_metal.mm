@@ -2,6 +2,9 @@
 #include "gpu_p.hpp"
 #include <3cpp/metal.hpp>
 #include <QRhiWidget>
+#include <private/qrhiwidget_p.h>
+#include <private/qwidget_p.h>
+#include <atomic>
 #include <rhi/qrhi.h>
 #include <rhi/qrhi_platform.h>
 #include <stdexcept>
@@ -46,6 +49,8 @@ public:
         background.reset();
         renderer.reset();
         command = nil;
+        queue = nil;
+        elapsed.reset();
         context = nullptr;
     }
 
@@ -59,6 +64,8 @@ public:
             if (!renderer) {
                 auto* handles = static_cast<const QRhiMetalNativeHandles*>(context->nativeHandles());
                 if (!handles) throw std::runtime_error("Qt Metal handles unavailable");
+                queue = (id<MTLCommandQueue>)handles->cmdQueue;
+                elapsed = std::make_shared<std::atomic<double>>(0.);
                 renderer = std::make_unique<cpp3::ui::MetalRenderer>((id<MTLDevice>)handles->dev);
             }
             intermediate.reset();
@@ -70,6 +77,10 @@ public:
     }
 
     void render(QRhiCommandBuffer* cb) override {
+        draw(cb, nil);
+    }
+
+    void draw(QRhiCommandBuffer* cb, id<MTLCommandBuffer> commands) {
         if (!renderer || !layer.stats.error.isEmpty()) return;
         try {
             layer.begin(colorTexture()->pixelSize());
@@ -81,10 +92,12 @@ public:
                     if (!background->create()) throw std::runtime_error("Unable to create glass background");
                     intermediate.create(*context, background.get());
                 }
-                encode(*cb, intermediate, true, nil);
+                if (cb) encode(*cb, intermediate, true, nil);
+                else encode(commands, background.get(), true, nil);
                 source = (__bridge id<MTLTexture>)reinterpret_cast<void*>(background->nativeTexture().object);
             }
-            encode(*cb, output, false, source);
+            if (cb) encode(*cb, output, false, source);
+            else encode(commands, colorTexture(), false, source);
             layer.rendered(Backend::Metal);
         } catch (const std::exception& error) {
             layer.fail(QString::fromUtf8(error.what()));
@@ -92,6 +105,29 @@ public:
     }
 
     void paintEvent(QPaintEvent* event) override {
+        // As for ControlSurface, stay on Qt's Metal queue. The compositor
+        // reads this texture after our commit, without a CPU wait per layer.
+        // Qt still handles device changes, initial allocation, resizes and grabs.
+        auto* d = static_cast<QRhiWidgetPrivate*>(QWidgetPrivate::get(this));
+        if (queue && !d->textureInvalid && d->colorTexture && context == d->rhi &&
+            context == d->QWidgetPrivate::rhi() && d->colorTexture->pixelSize() == size()*devicePixelRatioF()) {
+            auto commands = [queue commandBuffer];
+            if (!commands) return layer.fail(QStringLiteral("Metal command allocation failed"));
+            commands.label = @"3cpp widget layer";
+            auto timing = elapsed;
+            const auto last = timing->load(std::memory_order_relaxed);
+            if (last < 0) return layer.fail(QStringLiteral("Metal layer submission failed"));
+            layer.stats.gpuMilliseconds = last;
+            draw(nullptr, commands);
+            // Only the timing record survives widget destruction.
+            [commands addCompletedHandler:^(id<MTLCommandBuffer> done) {
+                const double ms = done.status == MTLCommandBufferStatusError ? -1. :
+                    (done.GPUEndTime - done.GPUStartTime) * 1000.;
+                timing->store(ms, std::memory_order_relaxed);
+            }];
+            [commands commit];
+            return;
+        }
         QRhiWidget::paintEvent(event);
         if (command.status == MTLCommandBufferStatusCompleted) {
             layer.stats.gpuMilliseconds = (command.GPUEndTime - command.GPUStartTime) * 1000.0;
@@ -102,12 +138,31 @@ public:
     }
 
 private:
-    void encode(QRhiCommandBuffer& cb, Target& into, bool first, id<MTLTexture> source) {
+    QColor clearColor(bool first) const {
         // Qt places the native texture below the window backing store. An
         // opaque panel must supply its own background behind the rounded mask.
-        const auto clear = !first && layer.owner.autoFillBackground()
+        return !first && layer.owner.autoFillBackground()
             ? layer.owner.palette().color(layer.owner.backgroundRole()) : QColor(Qt::transparent);
-        cb.beginPass(into.target.get(), clear, {1.f, 0}, nullptr, QRhiCommandBuffer::ExternalContent);
+    }
+    void encode(id<MTLCommandBuffer> commands, QRhiTexture* into, bool first, id<MTLTexture> source) {
+        auto pass = [MTLRenderPassDescriptor renderPassDescriptor];
+        auto color = pass.colorAttachments[0];
+        color.texture = (__bridge id<MTLTexture>)reinterpret_cast<void*>(into->nativeTexture().object);
+        color.loadAction = MTLLoadActionClear;
+        color.storeAction = MTLStoreActionStore;
+        const auto clear = clearColor(first);
+        color.clearColor = MTLClearColorMake(clear.redF(), clear.greenF(), clear.blueF(), clear.alphaF());
+        auto encoder = [commands renderCommandEncoderWithDescriptor:pass];
+        if (!encoder) throw std::runtime_error("Metal layer encoder unavailable");
+        struct End {
+            id<MTLRenderCommandEncoder> encoder;
+            ~End() { [encoder endEncoding]; }
+        } end{encoder};
+        if (first) renderer->background(encoder, layer.frame, commands);
+        else renderer->encode(encoder, layer.frame, source, commands);
+    }
+    void encode(QRhiCommandBuffer& cb, Target& into, bool first, id<MTLTexture> source) {
+        cb.beginPass(into.target.get(), clearColor(first), {1.f, 0}, nullptr, QRhiCommandBuffer::ExternalContent);
         cb.beginExternal();
         // Re-query after beginExternal. Qt owns the encoder and its lifetime.
         struct End {
@@ -123,6 +178,8 @@ private:
     }
 
     Layer& layer;
+    id<MTLCommandQueue> queue = nil;
+    std::shared_ptr<std::atomic<double>> elapsed;
     QRhi* context = nullptr;
     std::unique_ptr<cpp3::ui::MetalRenderer> renderer;
     id<MTLCommandBuffer> command = nil;
