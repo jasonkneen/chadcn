@@ -25,6 +25,32 @@
 #include <utility>
 
 namespace shadcn {
+
+WebArtifact::WebArtifact(QWidget* parent) : QWidget(parent) {
+    frame_.setSingleShot(true);
+    frame_.setInterval(40);
+    connect(&frame_, &QTimer::timeout, this, [this] {
+        if (isVisible() && !snapshot_.isEmpty()) present(snapshot_);
+    });
+}
+
+void WebArtifact::publish(QJsonObject snapshot) {
+    if (snapshot_ == snapshot) return;
+    snapshot_ = std::move(snapshot);
+    if (isVisible() && !frame_.isActive()) frame_.start();
+}
+
+void WebArtifact::showEvent(QShowEvent* e) {
+    QWidget::showEvent(e);
+    frame_.start();
+}
+
+void WebArtifact::hideEvent(QHideEvent* e) {
+    frame_.stop();
+    suspend();
+    QWidget::hideEvent(e);
+}
+
 namespace {
 
 QColor ink(const QWidget& widget, Role role) {

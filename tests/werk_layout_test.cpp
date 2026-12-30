@@ -11,6 +11,24 @@ using namespace shadcn;
 class WerkLayoutTest : public QObject {
     Q_OBJECT
 private slots:
+    void artifactsCoalesceAndResume() {
+        struct Fixture : WebArtifact {
+            int frames = 0, value = 0, stops = 0;
+            void present(const QJsonObject& state) override { ++frames; value = state["n"].toInt(); }
+            void suspend() override { ++stops; }
+        } widget;
+        widget.show();
+        for (int n = 1; n <= 20; ++n) widget.publish({{"n", n}});
+        QTRY_COMPARE(widget.value, 20);
+        QCOMPARE(widget.frames, 1);
+        widget.hide();
+        widget.publish({{"n", 25}});
+        QCOMPARE(widget.stops, 1);
+        QCOMPARE(widget.frames, 1);
+        widget.show();
+        QTRY_COMPARE(widget.value, 25);
+    }
+
     void initTestCase() { install(*qApp, Theme::neutral(), MotionPolicy::Reduced); }
 
     void railTracksIdsNotPositions() {

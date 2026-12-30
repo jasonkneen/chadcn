@@ -7,11 +7,29 @@
 
 #include <QAbstractButton>
 #include <QIcon>
+#include <QJsonObject>
+#include <QTimer>
 #include <QList>
 #include <QScrollArea>
 #include <QStringList>
 
 namespace shadcn {
+
+/// A presentation-only artifact. The host supplies the platform surface and
+/// publishes snapshots. Hidden views retain only the latest snapshot.
+class WebArtifact : public QWidget {
+public:
+    explicit WebArtifact(QWidget* parent = nullptr);
+    void publish(QJsonObject snapshot);
+protected:
+    virtual void present(const QJsonObject& snapshot) = 0;
+    virtual void suspend() = 0;
+    void showEvent(QShowEvent*) override;
+    void hideEvent(QHideEvent*) override;
+private:
+    QTimer frame_;
+    QJsonObject snapshot_;
+};
 
 /// Consumer-owned identifiers, not display strings, identify destinations. A negative
 /// count omits the badge. Attention is both a visual dot and its accessible explanation.
