@@ -131,6 +131,7 @@ void setTiming(QVariantAnimation& animation) {
 QFont buttonFont(const QWidget& widget, ButtonSize size) {
     auto font = widget.font();
     font.setWeight(QFont::Medium);
+    if (widget.property("shadcnUseWidgetFont").toBool()) return font;
     const auto metrics = button_metrics(size);
     if (metrics.fontSize != 14) {
         if (font.pixelSize() > 0) font.setPixelSize(std::max(1, qRound(font.pixelSize() * metrics.fontSize / 14)));

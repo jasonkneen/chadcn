@@ -912,7 +912,8 @@ protected:
             icon().paint(&painter, QRect((width() - 13) / 2, (height() - 13) / 2, 13, 13));
             return;
         }
-        auto face = textFont(font(), 11, bound && !lit ? QFont::DemiBold : QFont::Medium);
+        const int pixels = property("shadcnUseWidgetFont").toBool() ? qRound(font().pixelSize()*11.0/14) : 11;
+        auto face = textFont(font(), pixels, bound && !lit ? QFont::DemiBold : QFont::Medium);
         const auto extent = QFontMetrics(face).horizontalAdvance(text());
         if (extent > width() - 3) face.setStretch(std::clamp((width() - 3) * 100 / std::max(1, extent), 50, 100));
         painter.setFont(face);

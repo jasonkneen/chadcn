@@ -79,9 +79,18 @@ void textInk(QWidget& widget, Role role) {
 
 QFont smallFont(const QWidget& widget, int pixels, QFont::Weight weight = QFont::Normal) {
     auto font = widget.font();
+    if (widget.property("shadcnChoiceList").toBool() && font.pixelSize()>0)
+        pixels = pixels==13 ? font.pixelSize() : qRound(pixels*font.pixelSize()/14.0);
     font.setPixelSize(pixels);
     font.setWeight(weight);
     return font;
+}
+
+QFont triggerFont(const SettingsSelect& button, qreal size) {
+    int pixels = button.buttonSize()==ButtonSize::Default ? 13 : qRound(size);
+    if (button.property("shadcnUseWidgetFont").toBool() && button.font().pixelSize()>0)
+        pixels = button.font().pixelSize();
+    return smallFont(button, pixels, QFont::Medium);
 }
 
 // QPushButton interprets '&' even when the label originates in user data.
@@ -510,6 +519,10 @@ public:
           rows_(new ChoiceDelegate(*list_, checks)), empty_(new QLabel(this)) {
         content().setContentsMargins(5, 5, 5, 5);
         content().setSpacing(4);
+        if (owner.property("shadcnUseWidgetFont").toBool()) {
+            list_->setFont(QApplication::font());
+            list_->setProperty("shadcnChoiceList",true);
+        }
         setAccessibleName(tr("Options"));
         if (searchable) {
             input = new Input(this);
@@ -924,7 +937,7 @@ void SettingsSelect::refreshTrigger() {
 
 QSize SettingsSelect::sizeHint() const {
     const auto metrics = button_metrics(buttonSize());
-    const auto font = smallFont(*this, buttonSize() == ButtonSize::Default ? 13 : qRound(metrics.fontSize), QFont::Medium);
+    const auto font = triggerFont(*this, metrics.fontSize);
     const int textWidth = iconOnly_ ? 0 : QFontMetrics(font).horizontalAdvance(displayLabel_);
     const int icons = displayIcon_.isNull() ? 0 : 24;
     const int preferred = !iconOnly_ && variant() == Variant::Outline ? 152 : 0;
@@ -967,7 +980,7 @@ void SettingsSelect::paintEvent(QPaintEvent* event) {
     }
     if (iconOnly_) return;
     const QRect labelRect(left, press, face.width() - left - padding - 21, face.height() - press);
-    painter.setFont(smallFont(*this, buttonSize() == ButtonSize::Default ? 13 : qRound(metrics.fontSize), QFont::Medium));
+    painter.setFont(triggerFont(*this, metrics.fontSize));
     const auto text = painter.fontMetrics().elidedText(displayLabel_, Qt::ElideRight, labelRect.width());
     painter.drawText(QStyle::visualRect(layoutDirection(), QRect({}, face.size()), labelRect),
                      Qt::AlignLeading | Qt::AlignVCenter | Qt::TextSingleLine, text);

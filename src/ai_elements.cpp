@@ -1845,6 +1845,7 @@ void PromptInput::updateSendButton() {
 }
 
 bool PromptInput::eventFilter(QObject* watched, QEvent* event) {
+    if (watched == input_ && event->type() == QEvent::FontChange) updateInputHeight();
     if (watched == input_ && event->type() == QEvent::KeyPress) {
         auto* key = static_cast<QKeyEvent*>(event);
         if (key->modifiers() == Qt::NoModifier &&

@@ -1285,8 +1285,10 @@ protected:
             painter.drawText(visual(*this, area), Qt::AlignLeading | Qt::AlignVCenter | Qt::TextSingleLine,
                              painter.fontMetrics().elidedText(text, Qt::ElideRight, area.width()));
         };
+        const int pixels = property("shadcnUseWidgetFont").toBool() ? font().pixelSize() : 14;
+        const auto caption = type(*this, qRound(pixels*12.0/14));
         if (!detailText.isEmpty()) {
-            painter.setFont(type(*this, 12));
+            painter.setFont(caption);
             const int w = std::min(width() / 3, painter.fontMetrics().horizontalAdvance(detailText));
             drawLine(detailText, {end - w, mid - 10, w, 20}, muted);
             end -= w + 10;
@@ -1295,10 +1297,10 @@ protected:
             drawDot(painter, *this, visual(*this, {end - 3, mid, 1, 1}).topLeft());
             end -= 16;
         }
-        painter.setFont(type(*this, 14, QFont::Medium));
+        painter.setFont(type(*this, pixels, QFont::Medium));
         drawLine(title, {start, mid - (description.isEmpty() ? 10 : 19), end - start, 19}, main);
         if (!description.isEmpty()) {
-            painter.setFont(type(*this, 12));
+            painter.setFont(caption);
             drawLine(description, {start, mid + 2, end - start, 17}, muted);
         }
     }
