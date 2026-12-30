@@ -14,3 +14,7 @@ examples/wasm/dist/ftlc.wasm
 /.agent/
 /HANDOFF.md
 /temp/
+
+/.netlify/
+/work/
+/deploy/public/

@@ -1,0 +1,4 @@
+[build]
+  base = "deploy"
+  command = "python3 ../tools/package-gallery.py --netlify"
+  publish = "public"

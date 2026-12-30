@@ -109,6 +109,8 @@ The [local landing page](http://127.0.0.1:8790/) lists the live demos. Press `/`
 
 After `bash tools/build-wasm.sh`, run `python3 tools/package-gallery.py` to create `.tmp/chadcn-site.zip`. Extract it on a static server that serves `.wasm` as `application/wasm`. The archive excludes the local agent servers. Without a compatible agent the browser offers a simulated chat and sample programs. Studio compiles those programs locally. Real connections use the separate local setup below.
 
+Netlify publishes chadcn.dev from `main`. After changing the C++ gallery or compiler, run `bash tools/build-wasm.sh` and `python3 tools/package-gallery.py --prepare-netlify`. Include `deploy/runtime.zip` and updated tracked gallery assets in the same commit. HTML, CSS and JavaScript edits deploy directly. Run `python3 tools/package-gallery.py --netlify` in a clean checkout to preview the production files in `deploy/public`.
+
 To verify the routes with Google Chrome, run these commands from the repository root with the local server running.
 
 ```sh
