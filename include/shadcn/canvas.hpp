@@ -71,6 +71,8 @@ struct CanvasNodeData {
 };
 
 /// Animated runs a dot along the route. Temporary draws a dashed line.
+/// Graph respects serialized styles. Active follows queued or running endpoints.
+enum class CanvasEdgeAnimation { Graph, Never, Active, Always };
 enum class CanvasEdgeStyle { Solid, Animated, Temporary };
 enum class CanvasEdgeRoute { Auto, Bezier, Straight, Orthogonal, SmoothStep };
 enum class CanvasArrow { Auto, None, Start, End, Both };
@@ -181,6 +183,11 @@ public:
     void setConnectionValidator(ConnectionValidator validator);
     [[nodiscard]] bool canConnect(const CanvasEdgeData& edge, QString* error = nullptr) const;
     bool connectPorts(const QString& source, const QString& output, const QString& target, const QString& input);
+    void setEdgeAnimation(CanvasEdgeAnimation mode);
+    [[nodiscard]] CanvasEdgeAnimation edgeAnimation() const;
+    [[nodiscard]] bool edgeAnimated(const QString& id) const;
+    /// Update live output without changing selection, viewport or undo history.
+    bool setNodeOutput(const QString& id, const QString& content, const QString& footer, CanvasNodeStatus status);
     void setDefaultEdge(const CanvasEdgeData& defaults);
     bool addGroup(const CanvasGroupData& group);
     bool groupSelection(const QString& title = {});

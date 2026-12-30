@@ -55,6 +55,32 @@ private slots:
         install(*qApp, Theme::neutral(ColorMode::Light), MotionPolicy::Reduced);
     }
 
+    void activityIsPresentationOnly() {
+        Canvas canvas;
+        auto graph = portGraph();
+        graph.edges = {{"edge", "a", "b", {}, CanvasEdgeStyle::Animated, "text", "prompt"}};
+        QVERIFY(canvas.setGraph(graph));
+        canvas.clearHistory();
+        showCanvas(canvas);
+        canvas.setEdgeAnimation(CanvasEdgeAnimation::Always);
+        QVERIFY(!canvas.edgeAnimated("edge")); // reduced motion
+        install(canvas, Theme::neutral(ColorMode::Light), MotionPolicy::Full);
+        canvas.setEdgeAnimation(CanvasEdgeAnimation::Active);
+        QVERIFY(!canvas.edgeAnimated("edge"));
+        const auto pan = canvas.pan();
+        QVERIFY(canvas.setNodeOutput("b", "partial", "Receiving", CanvasNodeStatus::Running));
+        QVERIFY(canvas.edgeAnimated("edge"));
+        canvas.setEdgeAnimation(CanvasEdgeAnimation::Never);
+        QVERIFY(!canvas.edgeAnimated("edge"));
+        canvas.setEdgeAnimation(CanvasEdgeAnimation::Active);
+        QVERIFY(canvas.setNodeOutput("b", "final", "Done", CanvasNodeStatus::Succeeded));
+        QVERIFY(!canvas.edgeAnimated("edge"));
+        QCOMPARE(canvas.graph().node("b")->content, QString("final"));
+        QCOMPARE(canvas.pan(), pan);
+        QCOMPARE(graph.edges, canvas.graph().edges);
+        QVERIFY(!canvas.canUndo());
+    }
+
     void keyboardConnectsNamedPorts() {
         Canvas canvas;
         QVERIFY(canvas.setGraph(portGraph()));

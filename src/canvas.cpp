@@ -171,6 +171,9 @@ struct Canvas::State {
     bool snap = false;
     double gridOverride = 0;
     CanvasEdgeData defaults;
+    CanvasEdgeAnimation mode = CanvasEdgeAnimation::Graph;
+    QSet<QString> animated;
+
     ConnectionValidator validator;
     QHash<QString, NodePainter> painters;
     QHash<QString, WidgetFactory> factories;
@@ -209,7 +212,7 @@ struct Canvas::State {
             if (it == gpuPaths.cend()) it = gpuPaths.insert(edge.id, detail::gpu::Path(path));
             const double width = std::max(1., zoom * (edge.width > 0 ? edge.width : look.edgeWidth));
             it->draw(frame, pan, zoom, width, edge.color.isValid() ? edge.color : look.edge, edge.endColor);
-            if (edge.style == CanvasEdgeStyle::Animated)
+            if (animated.contains(edge.id))
                 it->animate(frame, pan, zoom, edge.animationSpeed, std::max({3., 4 * zoom, .5 * width + 2}),
                             look.selection, look.card);
         }
@@ -307,10 +310,22 @@ struct Canvas::State {
         return style && style->motion() == MotionPolicy::Reduced;
     }
     void timeAnimation() {
-        const bool active = !reduced() && q.isVisible() &&
-            std::any_of(graph().edges.cbegin(), graph().edges.cend(), [](const auto& e) {
-                return e.style == CanvasEdgeStyle::Animated && e.animationSpeed > 0;
-            });
+        animated.clear();
+        if (!reduced() && mode != CanvasEdgeAnimation::Never) {
+            QSet<QString> running;
+            if (mode == CanvasEdgeAnimation::Active)
+                for (const auto& n : graph().nodes)
+                    if (n.status == CanvasNodeStatus::Running || n.status == CanvasNodeStatus::Queued)
+                        running.insert(n.id);
+            for (const auto& edge : graph().edges) {
+                if (edge.style == CanvasEdgeStyle::Temporary || edge.animationSpeed <= 0) continue;
+                if (mode == CanvasEdgeAnimation::Always ||
+                    (mode == CanvasEdgeAnimation::Graph && edge.style == CanvasEdgeStyle::Animated) ||
+                    running.contains(edge.sourceId) || running.contains(edge.targetId))
+                    animated.insert(edge.id);
+            }
+        }
+        const bool active = q.isVisible() && !animated.isEmpty();
         if (active && !animation.isActive()) { clock.start(); animation.start(16); }
         if (!active) animation.stop();
     }
@@ -921,6 +936,40 @@ QWidget* Canvas::nodeWidget(const QString& id) const {
     return nullptr;
 }
 
+void Canvas::setEdgeAnimation(CanvasEdgeAnimation mode) {
+    if (mode == d->mode) return;
+    d->mode = mode;
+    d->timeAnimation();
+    update();
+}
+CanvasEdgeAnimation Canvas::edgeAnimation() const { return d->mode; }
+bool Canvas::edgeAnimated(const QString& id) const { return d->animated.contains(id); }
+
+bool Canvas::setNodeOutput(const QString& id, const QString& content, const QString& footer, CanvasNodeStatus status) {
+    if (!graph().node(id)) return false;
+    const auto patch = [&](Snapshot& snapshot) {
+        if (!snapshot.graph.node(id)) return;
+        for (auto& n : snapshot.graph.nodes) if (n.id == id) {
+            n.content = content;
+            n.footer = footer;
+            n.status = status;
+            break;
+        }
+    };
+    const bool transition = graph().node(id)->status != status;
+    patch(d->state);
+    patch(d->before);
+    if (transition || status != CanvasNodeStatus::Running) {
+        for (auto& snapshot : d->past) patch(snapshot);
+        for (auto& snapshot : d->future) patch(snapshot);
+    }
+    if (transition) d->timeAnimation();
+    d->rebuild();
+    d->arrange();
+    emit graphChanged();
+    return true;
+}
+
 void Canvas::setDefaultEdge(const CanvasEdgeData& defaults) { d->defaults = defaults; }
 void Canvas::setConnectionValidator(ConnectionValidator validator) { d->validator = std::move(validator); }
 bool Canvas::canConnect(const CanvasEdgeData& edge, QString* error) const {
@@ -1352,7 +1401,10 @@ void Canvas::paintContent(QPainter& p, bool gpu) {
         const bool gpuStroke = gpu && !selected && edge.style != CanvasEdgeStyle::Temporary;
         const auto arrows = edge.arrows == CanvasArrow::Auto ? style.arrows : edge.arrows;
         if (gpuStroke && edge.label.isEmpty() && arrows == CanvasArrow::None) continue;
-        detail::paintCanvasEdge(p, edge, path, style, selected, d->seconds, zoom(), gpuStroke);
+        auto visible = edge;
+        if (visible.style != CanvasEdgeStyle::Temporary)
+            visible.style = d->animated.contains(edge.id) ? CanvasEdgeStyle::Animated : CanvasEdgeStyle::Solid;
+        detail::paintCanvasEdge(p, visible, path, style, selected, d->seconds, zoom(), gpuStroke);
     }
     const auto* from = d->socket(d->origin);
     const auto* target = d->socket(d->hover);
