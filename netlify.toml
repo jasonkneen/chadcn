@@ -1,4 +1,6 @@
 [build]
-  base = "deploy"
-  command = "python3 ../tools/package-gallery.py --netlify"
-  publish = "public"
+  base = "."
+  command = "python3 tools/package-gallery.py --netlify"
+  publish = "deploy/public"
+  # Site inputs also live in examples/wasm, tools and LICENSES.
+  ignore = "exit 1"
