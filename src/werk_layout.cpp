@@ -397,10 +397,11 @@ public:
             const int padding = mobile ? 5 : narrow ? 4 : 9;
             layout()->setContentsMargins(padding, 0, padding, 0);
             layout()->setSpacing(mobile ? 6 : narrow ? 3 : 5);
-            const int size = mobile ? 16 : 14;
+            const bool iconOnly = kind_ == Kind::Tabs && !captions && !item.icon.isNull();
+            const int size = mobile || iconOnly ? 16 : 14;
             graphic_->setFixedSize(size, size);
             graphic_->setVisible(!item.icon.isNull());
-            put(*title_, item.caption.isEmpty() ? item.label : item.caption);
+            put(*title_, iconOnly ? QString{} : item.caption.isEmpty() ? item.label : item.caption);
             put(*count_, item.count >= 0 ? QString::number(item.count) : QString{});
             updateInk();
         }
@@ -505,6 +506,7 @@ private:
 NavigationStrip::NavigationStrip(Kind kind, QWidget* parent)
     : QFrame(parent), kind_(kind), outer_(column(this, 0)),
       strip_(new QBoxLayout(kind == Kind::Rail ? QBoxLayout::TopToBottom : QBoxLayout::LeftToRight)) {
+    captions_ = kind == Kind::Tabs;
     strip_->setContentsMargins(0, 0, 0, 0);
     strip_->setSpacing(kind == Kind::Rail ? 4 : 0);
     if (kind == Kind::Rail) {
@@ -618,7 +620,7 @@ void NavigationStrip::showCaptions(bool visible, bool inlineLabels) {
         refresh(i);
         span = std::max(span, buttons_[i]->sizeHint().width());
     }
-    setFixedWidth(std::min(144, span) + (narrow_ ? 9 : 15));
+    if (kind_ == Kind::Rail) setFixedWidth(std::min(144, span) + (narrow_ ? 9 : 15));
 }
 
 void NavigationStrip::setNarrow(bool narrow) {

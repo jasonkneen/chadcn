@@ -7,6 +7,17 @@
 class ControlsTest : public QObject {
     Q_OBJECT
 private slots:
+    void highDpiPortraitFillsAvatar() {
+        shadcn::Avatar avatar("A");
+        avatar.resize(24, 24);
+        QPixmap image(96, 96);
+        image.setDevicePixelRatio(2);
+        image.fill(Qt::red);
+        avatar.setImage(image);
+        const auto rendered = avatar.grab().toImage();
+        QCOMPARE(rendered.pixelColor(rendered.width() * 3 / 4, rendered.height() / 2), QColor(Qt::red));
+    }
+
     void themedContentClearsTheFaceAndInset() {
         using namespace shadcn;
         QWidget root;

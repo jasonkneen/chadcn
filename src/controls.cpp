@@ -1217,8 +1217,12 @@ void Avatar::paintEvent(QPaintEvent*) {
     painter.save();
     painter.setClipPath(clip);
     if (!image_.isNull()) {
-        const auto scaled = image_.scaled(size(), Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation);
-        painter.drawPixmap((width() - scaled.width()) / 2, (height() - scaled.height()) / 2, scaled);
+        // Sample in source pixels and draw into logical bounds, including Retina pixmaps.
+        const auto scaled = image_.size().scaled(size(), Qt::KeepAspectRatioByExpanding);
+        QRect target(QPoint(), scaled);
+        target.moveCenter(rect().center());
+        painter.setRenderHint(QPainter::SmoothPixmapTransform);
+        painter.drawPixmap(target, image_, image_.rect());
     } else {
         painter.fillPath(clip, colour(*this, Role::Muted));
         painter.setPen(muted(*this));

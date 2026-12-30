@@ -67,6 +67,23 @@ private slots:
         QCOMPARE(footer->parentWidget(), &rail);
     }
 
+    void iconTabsKeepNamesAndTextFallback() {
+        PanelSubTabs tabs;
+        tabs.setIconsOnly(true);
+        QPixmap glyph(16, 16);
+        glyph.fill(Qt::black);
+        tabs.setItems({{"chat", "Conversation", QIcon(glyph)}, {"other", "Other"}});
+        tabs.show();
+        QCoreApplication::processEvents();
+        auto* chat = tabs.button("chat");
+        QCOMPARE(chat->accessibleName(), "Conversation");
+        QVERIFY(chat->toolTip().contains("Conversation"));
+        const int compact = chat->sizeHint().width();
+        QVERIFY(tabs.button("other")->sizeHint().width() > compact);
+        tabs.setIconsOnly(false);
+        QVERIFY(chat->sizeHint().width() > compact);
+    }
+
     void manualTabsSkipDisabledWrapAndMirror() {
         PanelSubTabs tabs;
         tabs.addTab("first", "First", 0);

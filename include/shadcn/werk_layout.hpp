@@ -150,6 +150,8 @@ class PanelSubTabs : public NavigationStrip {
 public:
     explicit PanelSubTabs(QWidget* parent = nullptr);
     void setCompact(bool compact) { setNarrow(compact); }
+    /// Keep accessible names and tooltips. Tabs without icons retain a visible label.
+    void setIconsOnly(bool enabled) { showCaptions(!enabled, false); }
     void addTab(const QString& id, const QString& label, int count = -1);
     /// Inline, non-interactive decoration between the label and count, e.g. a check.
     [[nodiscard]] QHBoxLayout* extra(const QString& id) const;
