@@ -103,6 +103,7 @@ class KanbanBoard : public QWidget {
     /// Visibility affects presentation only. Existing cards retain focus and task data.
     struct CardFields {
         bool key = true, status = true, assignee = true, date = true, checklist = true, source = true;
+        int titleSize = 13, cardGap = 7;
         bool operator==(const CardFields&) const = default;
     };
     [[nodiscard]] CardFields cardFields() const { return fields_; }

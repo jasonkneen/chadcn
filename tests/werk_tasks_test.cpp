@@ -44,12 +44,20 @@ class WerkTasksTest : public QObject {
         };
         QVERIFY(visible(task.id) && visible(task.assignee));
         QSignalSpy changes(&board, &KanbanBoard::tasksChanged);
-        board.setCardFields({.key = false, .assignee = false});
+        QCOMPARE(card->property("inspectPart").toString(), "card");
+        QLabel* title = nullptr;
+        for (auto* label : card->findChildren<QLabel*>())
+            if (label->property("inspectPart").toString() == "title" && label->text() == task.title) title = label;
+        QVERIFY(title && title->text() == task.title);
+        board.setCardFields({.key = false, .assignee = false, .titleSize = 18, .cardGap = 3});
+        QCOMPARE(title->font().pixelSize(), 18);
+        QCOMPARE(card->content().spacing(), 3);
         QVERIFY(!visible(task.id) && !visible(task.assignee));
         QCOMPARE(card, board.card(task.id));
         QVERIFY(records == board.tasks());
         QCOMPARE(changes.count(), 0);
         board.setCardFields({});
+        QCOMPARE(title->font().pixelSize(), 13);
         QVERIFY(visible(task.id) && visible(task.assignee));
     }
 

@@ -899,6 +899,8 @@ Card::Card(QWidget* parent) : QFrame(parent) {
     title_->setFont(titleFont);
     description_ = new QLabel(this); description_->setTextFormat(Qt::PlainText);
     description_->setWordWrap(true);
+    title_->setProperty("inspectPart", "title");
+    description_->setProperty("inspectPart", "description");
     header_->addWidget(title_, 0, 0);
     header_->addWidget(description_, 1, 0);
 

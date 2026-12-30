@@ -172,6 +172,12 @@ TaskCard::TaskCard(const WerkTask& task, QWidget* parent)
     layout()->setContentsMargins(0, 11, 0, 11);
     content().setContentsMargins(11, 0, 11, 0);
     content().setSpacing(7);
+    setProperty("inspectPart", "card");
+    title_->setProperty("inspectPart", "title");
+    key_->setProperty("inspectPart", "key");
+    status_->setProperty("inspectPart", "status");
+    checklist_->setProperty("inspectPart", "checklist");
+    checks_->setProperty("inspectPart", "count");
     type(title_, 13, QFont::Medium);
     title_->setMinimumHeight(18);
     auto wrap = title_->sizePolicy();
@@ -196,7 +202,9 @@ TaskCard::TaskCard(const WerkTask& task, QWidget* parent)
     auto* count = new QHBoxLayout(checklist_);
     count->setContentsMargins(0, 0, 0, 0);
     count->setSpacing(3);
-    count->addWidget(new TaskIcon(werkIcon("list-todo"), checklist_, Role::MutedForeground));
+    auto* icon = new TaskIcon(werkIcon("list-todo"), checklist_, Role::MutedForeground);
+    icon->setProperty("inspectPart", "icon");
+    count->addWidget(icon);
     count->addWidget(checks_);
     auto* meta = new QHBoxLayout;
     meta->setSpacing(4);
@@ -241,20 +249,37 @@ void TaskCard::present(const WerkTask& task, bool previous, bool next) {
     setAccessibleName(task.title);
     using enum WerkTask::Status;
     const auto fields = board_ ? board_->cardFields() : KanbanBoard::CardFields{};
+    content().setSpacing(fields.cardGap);
     key_->setVisible(fields.key);
     status_->setVisible(fields.status);
     key_->setText(task.key.isEmpty() ? task.id : task.key);
     status_->setText(task.status == InStage ? tr("Open") : task.status == Waiting ? tr("Waiting") : statusName(task.status));
     auto font = title_->font();
+    if (title_->property("cardTitleSize").toInt() != fields.titleSize) {
+        title_->setProperty("cardTitleSize", fields.titleSize);
+        font.setPixelSize(fields.titleSize);
+    }
     font.setStrikeOut(task.status == Done);
     title_->setFont(font);
     detail::keepColour(*title_, *this, QPalette::WindowText, [done = task.status == Done](const QWidget& owner) {
         return detail::ringColor(detail::ringTheme(owner), done ? Role::MutedForeground : Role::CardForeground);
     });
     QStringList parts;
-    if (fields.source && !task.source.isEmpty() && task.source != QStringLiteral("Local")) parts << task.source;
-    if (fields.assignee && !task.assignee.isEmpty()) parts << task.assignee;
-    if (fields.date && task.plannedFor.isValid()) parts << locale().toString(task.plannedFor, QStringLiteral("MMM d"));
+    // Preserve the single wrapping label and its separators. Offsets are
+    // UTF-16 positions in the rendered text, never task identifiers.
+    QVariantList ranges;
+    qsizetype offset = 0;
+    auto append = [&](QString part, const QString& value) {
+        if (value.isEmpty()) return;
+        if (!parts.isEmpty()) offset += 3;
+        ranges << QVariantMap{{"part", part}, {"start", offset}, {"end", offset + value.size()}};
+        offset += value.size();
+        parts << value;
+    };
+    if (fields.source && task.source != QStringLiteral("Local")) append("source", task.source);
+    if (fields.assignee) append("assignee", task.assignee);
+    if (fields.date && task.plannedFor.isValid()) append("date", locale().toString(task.plannedFor, QStringLiteral("MMM d")));
+    details_->setProperty("inspectRanges", ranges);
     const auto count = std::ranges::count(task.checklist, true, &WerkTask::Step::done);
     checks_->setText(tr("%1/%2").arg(count).arg(task.checklist.size()));
     checklist_->setVisible(fields.checklist && !task.checklist.isEmpty());
@@ -451,6 +476,7 @@ bool KanbanBoard::setStages(const QList<WerkStage>& stages) {
     for (const auto& stage : stages) {
         auto* panel = new Lane(board);
         panel->setAccessibleName(stage.name);
+        panel->setProperty("inspectPart", "lane:" + stage.id);
         panel->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
         auto* lane = new QVBoxLayout(panel);
         lane->setContentsMargins(9, 9, 9, 9);
@@ -458,16 +484,21 @@ bool KanbanBoard::setStages(const QList<WerkStage>& stages) {
         auto* header = new QHBoxLayout;
         header->setSpacing(5);
         const auto icon = stage.completes ? werkIcon("circle-check") : stage.gate ? werkIcon("circle-dot") : werkIcon("circle");
-        header->addWidget(new TaskIcon(icon, panel));
+        auto* marker = new TaskIcon(icon, panel);
+        marker->setProperty("inspectPart", "icon");
+        header->addWidget(marker);
         auto* name = label(panel, stage.name, Role::Foreground);
+        name->setProperty("inspectPart", "label");
         name->setWordWrap(false);
         type(name, 12, QFont::Medium);
         header->addWidget(name);
         auto* count = new Badge({}, panel);
+        count->setProperty("inspectPart", "count");
         count->setVariant(Variant::Secondary);
         header->addWidget(count);
         header->addStretch();
         auto* add = button(panel, {}, Variant::Ghost);
+        add->setProperty("inspectPart", "add");
         add->setButtonSize(ButtonSize::IconXs);
         add->setIcon(werkIcon("plus"));
         add->setAccessibleName(tr("Add task in %1").arg(stage.name));
@@ -484,6 +515,7 @@ bool KanbanBoard::setStages(const QList<WerkStage>& stages) {
         stack->setSpacing(8);
         lane->addLayout(stack);
         auto* empty = label<DropHint>(panel, tr("Drop a task here"));
+        empty->setProperty("inspectPart", "empty");
         empty->setAlignment(Qt::AlignCenter);
         // QLabel includes its own margin in the wrapped text size hint. Frame
         // contents margins can be reset when Qt polishes the lane's widgets.
@@ -567,6 +599,8 @@ void KanbanBoard::arrangeColumns() {
 }
 
 void KanbanBoard::setCardFields(CardFields fields) {
+    fields.titleSize = std::clamp(fields.titleSize, 8, 40);
+    fields.cardGap = std::clamp(fields.cardGap, 0, 64);
     if (fields_ == fields) return;
     fields_ = fields;
     for (int i = 0; i < columns_.size(); ++i)

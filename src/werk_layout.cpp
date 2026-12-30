@@ -825,6 +825,8 @@ PageHeader::PageHeader(QWidget* parent)
     back_->hide();
     connect(back_, &Button::clicked, this, &PageHeader::backRequested);
     root->addWidget(back_, 0, Qt::AlignLeading);
+    title_->setProperty("inspectPart", "title");
+    description_->setProperty("inspectPart", "description");
     title_->setObjectName("werkPageTitle");
     description_->setObjectName("werkPageDescription");
     auto titleFont = title_->font();
@@ -883,6 +885,8 @@ SettingsRow::SettingsRow(QWidget* parent)
       description_(label(this, 13, QFont::Normal, Role::MutedForeground)), leading_(line()), controls_(new RowControls) {
     auto* root = column(this, 0);
     root->setContentsMargins(0, 12, 0, 12);
+    title_->setProperty("inspectPart", "title");
+    description_->setProperty("inspectPart", "description");
     title_->setMinimumHeight(19);
     description_->setMinimumHeight(17);
     title_->setFont(type(*this, 13, QFont::Medium));
@@ -980,6 +984,8 @@ SettingsGroup::SettingsGroup(Placement placement, QWidget* parent)
     auto* root = column(this, 7);
     auto* heading = column(nullptr, 4);
     auto* titleLine = line(10);
+    title_->setProperty("inspectPart", "title");
+    count_->setProperty("inspectPart", "count");
     title_->setMinimumHeight(20);
     count_->setFont(type(*this, 13));
     titleLine->addWidget(title_);
