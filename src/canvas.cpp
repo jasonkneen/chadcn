@@ -4,6 +4,7 @@
 #include <shadcn/navigation.hpp>
 #include <shadcn/werk_icons.hpp>
 
+#include "animation_repaint.hpp"
 #include "canvas_paint.hpp"
 #ifdef SHADCN_GPU_HOOKS
 #include "gpu_path.hpp"
@@ -773,7 +774,8 @@ Canvas::Canvas(QWidget* parent) : QFrame(parent), d(std::make_unique<State>(*thi
 #ifdef SHADCN_GPU_HOOKS
         if (d->state.edge.isEmpty() && detail::gpu::tick(*this, float(d->seconds))) return;
 #endif
-        update();
+        // Node editors and toolbars are unchanged, so leave them alone.
+        detail::gpu::repaint(*this);
     };
     connect(&d->animation, &QTimer::timeout, this, advance);
 #ifdef SHADCN_GPU_HOOKS

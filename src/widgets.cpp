@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Design source: shadcn-ui/ui @ 98a1fe67b439324ddc857f47fbdce056600a4329.
 #include <shadcn/widgets.hpp>
+#include "animation_repaint.hpp"
 #include "button_surface.hpp"
 #include "focus_ring.hpp"
 #include "joined.hpp"
@@ -857,7 +858,7 @@ Skeleton::Skeleton(QWidget* parent) : QWidget(parent), pulse_(new QVariantAnimat
     pulse_->setStartValue(0.0); pulse_->setEndValue(2.0);
     pulse_->setDuration(2000); pulse_->setLoopCount(-1);
     connect(pulse_, &QVariantAnimation::valueChanged, this, [this](const QVariant& value) {
-        opacity_ = pulse_opacity(value.toDouble()); update();
+        opacity_ = pulse_opacity(value.toDouble()); detail::gpu::repaint(*this);
     });
 }
 QSize Skeleton::sizeHint() const { return {160, 20}; }

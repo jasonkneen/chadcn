@@ -3,6 +3,7 @@
 // vercel/ai-elements @ 3f8282d (remaining 24 element source files).
 #include <shadcn/ai_elements_ext.hpp>
 
+#include "animation_repaint.hpp"
 #include "focus_ring.hpp"
 #ifdef SHADCN_GPU_HOOKS
 #include "gpu_layer.hpp"
@@ -1414,7 +1415,7 @@ public:
         pulse_->setEndValue(1.0);
         pulse_->setDuration(2000);
         pulse_->setLoopCount(-1);
-        connect(pulse_, &QVariantAnimation::valueChanged, this, [this] { update(); });
+        connect(pulse_, &QVariantAnimation::valueChanged, this, [this] { detail::gpu::repaint(*this); });
     }
 
     void setState(ai::ToolUIPartState state) {

@@ -2,6 +2,7 @@
 // Design source: shadcn-ui/ui @ 7d685c2 (commit 4233ed1: trace, code-block and shimmer).
 #include <shadcn/ai.hpp>
 
+#include "animation_repaint.hpp"
 #include "code_font.hpp"
 #include "focus_ring.hpp"
 #include "glyphs.hpp"
@@ -610,7 +611,7 @@ private:
 ShimmerLabel::ShimmerLabel(const QString& text, QWidget* parent)
     : QWidget(parent), text_(text) {
     setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
-    timer_.setInterval(16);
+    timer_.setInterval(33);
     connect(&timer_, &QTimer::timeout, this, [this] {
         if (!clock_.isValid() || duration_ <= 0) return;
         const double elapsed = static_cast<double>(clock_.elapsed());
@@ -622,7 +623,7 @@ ShimmerLabel::ShimmerLabel(const QString& text, QWidget* parent)
             return;
         }
         phase_ = std::fmod(progress, 1.0);
-        update();
+        detail::gpu::repaint(*this);
     });
 }
 

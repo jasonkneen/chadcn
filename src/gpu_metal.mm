@@ -29,7 +29,8 @@ struct Target {
 class MetalSurface final : public QRhiWidget {
 public:
     explicit MetalSurface(Layer& host) : QRhiWidget(&host.owner), layer(host) {
-        layer.schedule = [this] { update(); };
+        layer.schedule = [this] { if (!composeLayer(layer)) update(); };
+        layer.refresh = [this] { return present(); };
         if (layer.presented) {
             connect(this, &QRhiWidget::frameSubmitted, this, [this] {
                 if (isVisible() && layer.active && !window()->isMinimized()) layer.presented();
@@ -104,7 +105,7 @@ public:
         }
     }
 
-    void paintEvent(QPaintEvent* event) override {
+    bool present() {
         // As for ControlSurface, stay on Qt's Metal queue. The compositor
         // reads this texture after our commit, without a CPU wait per layer.
         // Qt still handles device changes, initial allocation, resizes and grabs.
@@ -112,11 +113,17 @@ public:
         if (queue && !d->textureInvalid && d->colorTexture && context == d->rhi &&
             context == d->QWidgetPrivate::rhi() && d->colorTexture->pixelSize() == size()*devicePixelRatioF()) {
             auto commands = [queue commandBuffer];
-            if (!commands) return layer.fail(QStringLiteral("Metal command allocation failed"));
+            if (!commands) {
+                layer.fail(QStringLiteral("Metal command allocation failed"));
+                return true;
+            }
             commands.label = @"3cpp widget layer";
             auto timing = elapsed;
             const auto last = timing->load(std::memory_order_relaxed);
-            if (last < 0) return layer.fail(QStringLiteral("Metal layer submission failed"));
+            if (last < 0) {
+                layer.fail(QStringLiteral("Metal layer submission failed"));
+                return true;
+            }
             layer.stats.gpuMilliseconds = last;
             draw(nullptr, commands);
             // Only the timing record survives widget destruction.
@@ -126,8 +133,12 @@ public:
                 timing->store(ms, std::memory_order_relaxed);
             }];
             [commands commit];
-            return;
+            return true;
         }
+        return false;
+    }
+    void paintEvent(QPaintEvent* event) override {
+        if (present()) return;
         QRhiWidget::paintEvent(event);
         if (command.status == MTLCommandBufferStatusCompleted) {
             layer.stats.gpuMilliseconds = (command.GPUEndTime - command.GPUStartTime) * 1000.0;

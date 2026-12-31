@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: MIT
+#include <shadcn/ai.hpp>
+#include <shadcn/canvas.hpp>
 #include <shadcn/controls.hpp>
 #include <shadcn/effects.hpp>
 #include <shadcn/gpu.hpp>
@@ -401,6 +403,61 @@ private slots:
         QTRY_COMPARE(pixel(frame(root),320,40),QColor(Qt::red));
         QCOMPARE(gpu::controlStatistics(root).computed,0);
         QCOMPARE(gpu::controlStatistics(root).uploads,0);
+    }
+
+    // Every present of the window waits for a drawable on the UI thread, and a
+    // dirty texture used to repaint every control on top of it.
+    void animationsShareOneFrame() {
+        struct Paints final : QObject {
+            int count = 0;
+            bool eventFilter(QObject*, QEvent* e) override {
+                if (e->type()==QEvent::Paint) ++count;
+                return false;
+            }
+        } paints;
+        QWidget root;
+        shadcn::install(root,Theme::neutral(),MotionPolicy::Full);
+        root.resize(700,480);
+        AnimatedBackdrop wallpaper(&root);
+        wallpaper.setGeometry(root.rect());
+        QLabel row("Conversation row",&root);
+        row.setGeometry(10,10,200,20);
+        ShimmerLabel working("Thinking",&root);
+        working.setGeometry(10,40,200,20);
+        Canvas graph(&root);
+        graph.setGeometry(10,80,680,390);
+        CanvasGraph data;
+        data.nodes = {{"in","Input",{},{},{},{23,40}},{"out","Output",{},{},{},{400,164}}};
+        data.edges = {{"path","in","out",{},CanvasEdgeStyle::Animated}};
+        QVERIFY(graph.setGraph(data));
+        QVERIFY(gpu::attachControls(root));
+        root.show();
+        QTRY_VERIFY(gpu::statistics(wallpaper).frames>3 && gpu::statistics(graph).frames>3);
+        QTest::qWait(200);
+        row.installEventFilter(&paints);
+        for (const QString edge : {"","path"}) {
+            graph.setSelectedEdge(edge);
+            QTest::qWait(200);
+            paints.count = 0;
+            const auto frames = gpu::controlStatistics(root).frames;
+            const auto backdrop = gpu::statistics(wallpaper).frames, scene = gpu::statistics(graph).frames;
+            QTRY_VERIFY(gpu::statistics(wallpaper).frames>=backdrop+8);
+            QTRY_VERIFY(gpu::statistics(graph).frames>=scene+8);
+            const auto composed = gpu::controlStatistics(root).frames-frames;
+            QVERIFY(composed<=std::max(gpu::statistics(wallpaper).frames-backdrop,gpu::statistics(graph).frames-scene)+2);
+            QCOMPARE(paints.count,0);
+        }
+        direct(root);
+        // The composited shimmer still changes on screen.
+        wallpaper.setPaused(true);
+        QTest::qWait(100);
+        const auto text = [&] {
+            const auto image = frame(root);
+            const int scale = qRound(image.devicePixelRatio());
+            return image.copy(10*scale,40*scale,200*scale,20*scale);
+        };
+        const auto before = text();
+        QTRY_VERIFY(text()!=before);
     }
 };
 

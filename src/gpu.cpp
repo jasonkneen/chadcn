@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 #include "gpu_p.hpp"
+#include "animation_repaint.hpp"
 #include <QApplication>
 #include <QEvent>
 #include <QThread>
@@ -37,7 +38,11 @@ bool create(QWidget& owner, Kind kind, Draw draw, detail::gpu::Paint foreground,
         (kind == Kind::Composer && !enabled.composers) ||
         !draw || find(owner) || owner.graphicsProxyWidget()) return false;
     if (!enabled.syncToDisplay) next = {};
-    new Layer(owner, std::move(draw), std::move(foreground), std::move(next));
+    auto* layer = new Layer(owner, std::move(draw), std::move(foreground), std::move(next));
+    // A wallpaper drifts at 30 Hz. Markers and the orb need no more than 80 Hz,
+    // also on a 120 Hz display, where every present redraws the window.
+    using namespace std::chrono_literals;
+    layer->beat = kind == Kind::Backdrop ? 30ms : kind == Kind::Canvas || kind == Kind::Persona ? 12ms : 0ms;
     return true;
 }
 } // namespace
@@ -55,6 +60,9 @@ bool install(Options options) {
         const auto* layer = find(widget);
         return layer && (layer->active || layer->pending) && layer->stats.error.isEmpty();
     };
+#ifndef Q_OS_WASM
+    detail::gpu::repaintControl = composeControl;
+#endif
     detail::gpu::requestFrame = [](QWidget& owner, std::optional<float> seconds) {
         auto* layer = find(owner);
         if (!layer || !layer->active || !layer->surface || !layer->schedule) return false;
@@ -68,7 +76,10 @@ bool install(Options options) {
     return true;
 }
 
-void uninstall() { detail::gpu::factory = nullptr; }
+void uninstall() {
+    detail::gpu::factory = nullptr;
+    detail::gpu::repaintControl = nullptr;
+}
 
 bool attach(QWidget& owner, Draw draw) {
     return detail::gpu::factory && create(owner, Kind::Custom, std::move(draw), {}, {});

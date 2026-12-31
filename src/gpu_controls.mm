@@ -2,6 +2,7 @@
 #include "gpu_capture.hpp"
 #include "gpu_p.hpp"
 #include <3cpp/metal.hpp>
+#import <AppKit/AppKit.h>
 #include <QApplication>
 #include <QBackingStore>
 #include <QDialog>
@@ -9,7 +10,10 @@
 #include <QLabel>
 #include <QPaintEvent>
 #include <QPointer>
+#include <QTimer>
+#include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <QRhiWidget>
 #include <QScopedValueRollback>
 #include <QStyle>
@@ -25,6 +29,7 @@
 #include <optional>
 #include <stdexcept>
 #include <unordered_map>
+#include <utility>
 
 namespace shadcn::gpu {
 namespace {
@@ -164,9 +169,21 @@ public:
             fail(QStringLiteral("Qt could not initialize the Metal control surface"));
         });
         qApp->installEventFilter(this);
+        beat.setSingleShot(true);
+        beat.setTimerType(Qt::PreciseTimer);
+        connect(&beat, &QTimer::timeout, this, &ControlSurface::compose);
+        // Motion holds its last frame while the window is covered. AppKit
+        // reports when it can be seen again.
+        QPointer<ControlSurface> guard(this);
+        exposure = [NSNotificationCenter.defaultCenter
+            addObserverForName:NSWindowDidChangeOcclusionStateNotification object:nil queue:nil
+            usingBlock:^(NSNotification* note) {
+                if (guard && guard->pending() && note.object == guard->nativeWindow()) guard->beat.start(0);
+            }];
         if (root.isVisible()) show();
     }
     ~ControlSurface() override {
+        [NSNotificationCenter.defaultCenter removeObserver:exposure];
         if (qApp) qApp->removeEventFilter(this);
         releaseResources();
     }
@@ -214,8 +231,35 @@ public:
         if (duration) result.gpuMilliseconds = duration->load(std::memory_order_relaxed);
         return result;
     }
+    // Animation requests join one present per beat. Drawing each layer in
+    // its own Qt pass would present the window again for the compositor, and
+    // the second present waits for a drawable on the UI thread.
+    bool queueLayer(Layer& layer) {
+        if (!composes(*layer.surface)) return false;
+        enqueue(staleLayers,&layer);
+        request(layer.beat);
+        return true;
+    }
+    bool queueControl(QWidget& control) {
+        if (!composes(control) || control.testAttribute(Qt::WA_StyledBackground)) return false;
+        // A layered control paints its foreground in a separate child.
+        auto* layer = activeLayer(control);
+        auto* target = layer ? layer->overlay.data() : &control;
+        if (!target || !packets.contains(target)) return false;
+        if (layer) {
+            // Recording the foreground costs more than moving a marker, so the
+            // pair uses the slower beat.
+            layer->dirty = true;
+            enqueue(staleLayers,layer);
+        }
+        enqueue(staleControls,target);
+        request(controlBeat);
+        return true;
+    }
     void paintEvent(QPaintEvent* event) override {
         if (!enabled || !stats.error.isEmpty() || !updatesEnabled() || size().isEmpty()) return;
+        refreshStale();
+        lastBeat.start();
         auto* d = static_cast<QRhiWidgetPrivate*>(QWidgetPrivate::get(this));
         // Qt still handles initialization, resizes, device changes and grabs.
         // During normal presentation, use the same queue as Qt's compositor.
@@ -340,6 +384,81 @@ private:
             fail(QString::fromUtf8(error.what()));
         }
     }
+    using Clock = std::chrono::milliseconds;
+    // Slightly under two 60 Hz frames, so a 33 ms animation timer is on time.
+    static constexpr Clock controlBeat{30}, inactiveBeat{50};
+    QTimer beat;
+    QElapsedTimer lastBeat;
+    int yields = 0;
+    id exposure = nil;
+    std::vector<QPointer<Layer>> staleLayers;
+    std::vector<QPointer<QWidget>> staleControls;
+
+    static void enqueue(auto& queue, auto* item) {
+        if (std::ranges::none_of(queue,[item](const auto& entry) { return entry == item; })) queue.emplace_back(item);
+    }
+    NSWindow* nativeWindow() const {
+        // internalWinId() never creates a window, unlike winId().
+        const auto id = root.internalWinId();
+        return id ? [(__bridge NSView*)reinterpret_cast<void*>(id) window] : nil;
+    }
+    bool covered() const {
+        auto* window = nativeWindow();
+        return window && !(window.occlusionState & NSWindowOcclusionStateVisible);
+    }
+    bool pending() const { return !staleLayers.empty() || !staleControls.empty(); }
+    bool composes(const QWidget& w) const {
+        return enabled && !suspended && stats.error.isEmpty() && stats.frames && queue && isVisible() &&
+               w.isVisible() && w.window() == &root;
+    }
+    void request(Clock period) {
+        const auto type = root.windowType();
+        if (!root.isActiveWindow() && type != Qt::Popup && type != Qt::ToolTip) period = std::max(period,inactiveBeat);
+        const Clock elapsed(lastBeat.isValid() ? lastBeat.elapsed() : period.count());
+        const auto wait = std::max(Clock{0},period-elapsed);
+        if (!beat.isActive() || beat.remainingTimeAsDuration() > wait) beat.start(wait);
+    }
+    static bool awaitsPaint(const QWidget& w) {
+        if (QWidgetPrivate::get(&w)->inDirtyList && !qobject_cast<const QRhiWidget*>(&w)) return true;
+        return std::ranges::any_of(w.children(),[](const QObject* child) {
+            if (!child->isWidgetType()) return false;
+            const auto& next = *static_cast<const QWidget*>(child);
+            return next.isVisible() && !next.isWindow() && awaitsPaint(next);
+        });
+    }
+    void compose() {
+        if (!pending() || !isVisible() || covered()) return;
+        // Qt repaints every widget under a dirty texture when ordinary updates
+        // share its pass. This surface covers them all, so ride along with
+        // that pass instead. It already paints this surface last.
+        if (awaitsPaint(root) && yields < 2) {
+            ++yields;
+            QWidgetPrivate::get(this)->renderToTextureReallyDirty = true;
+            beat.start(8);
+            return;
+        }
+        // Run the pass now. A deferred one could pick up ordinary updates.
+        repaint();
+    }
+public:
+    // Also needed before a grab, which does not send this surface a paint event.
+    void refreshStale() {
+        yields = 0;
+        for (const auto& layer : std::exchange(staleLayers,{})) {
+            if (!layer || !layer->active || !layer->surface || !layer->surface->isVisible()) continue;
+            if (!layer->refresh || !layer->refresh()) layer->surface->update();
+        }
+        QScopedValueRollback recording(capturing,true);
+        for (const auto& control : std::exchange(staleControls,{})) {
+            if (!control || !control->isVisible() || control->window() != &root) continue;
+            auto& entry = packet(*control);
+            entry.prose.reset();
+            entry.device->start();
+            control->render(entry.device.get(),{},QRegion(),QWidget::IgnoreMask);
+            rebuild = true;
+        }
+    }
+private:
     ControlStatistics stats;
     QWidget& root;
     Cache cache;
@@ -725,6 +844,15 @@ ControlSurface* surface(const QWidget& window) {
 }
 } // namespace
 
+bool composeLayer(Layer& layer) {
+    auto* host = layer.surface ? surface(*layer.surface->window()) : nullptr;
+    return host && host->queueLayer(layer);
+}
+bool composeControl(QWidget& control) {
+    auto* host = surface(*control.window());
+    return host && host->queueControl(control);
+}
+
 bool attachControls(QWidget& window) {
     if (!detail::gpu::factory || !window.isWindow() || window.graphicsProxyWidget() || surface(window))
         return false;
@@ -757,6 +885,7 @@ ControlStatistics controlStatistics(const QWidget& window) {
 }
 QImage grabControls(QWidget& window) {
     if (auto* layer = surface(window); layer && layer->statistics().backend == Backend::Metal) {
+        layer->refreshStale();
         auto image = layer->grabFramebuffer();
         image.reinterpretAsFormat(QImage::Format_RGBA8888_Premultiplied);
         return image;

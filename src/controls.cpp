@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Design source: shadcn-ui/ui local stock wrappers and style rules.
 #include <shadcn/controls.hpp>
+#include "animation_repaint.hpp"
 #include "focus_ring.hpp"
 #include "joined.hpp"
 #include "surface_paint.hpp"
@@ -1602,7 +1603,7 @@ Spinner::Spinner(QWidget* parent) : QWidget(parent) {
     timer_.setInterval(80);
     connect(&timer_, &QTimer::timeout, this, [this] {
         angle_ = (angle_ + 24) % 360;
-        update();
+        detail::gpu::repaint(*this);
     });
     updateTimer();
 }

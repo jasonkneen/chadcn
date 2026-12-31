@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Adapted from n8n Werk's composer footer, access pickers and voice HUD.
+#include "animation_repaint.hpp"
 #include <shadcn/werk_composer.hpp>
 #include <shadcn/werk_icons.hpp>
 
@@ -467,7 +468,10 @@ VoiceHUD::VoiceHUD(QWidget* parent)
     spin_->setEndValue(360.);
     spin_->setDuration(1000);
     spin_->setLoopCount(-1);
-    connect(spin_, &QVariantAnimation::valueChanged, this, [this] { update(status_->geometry()); });
+    connect(spin_, &QVariantAnimation::valueChanged, this, [this] {
+        // Without the compositor only the status icon needs to repaint.
+        if (!detail::gpu::repaintControl || !detail::gpu::repaintControl(*this)) update(status_->geometry());
+    });
     connect(action_, &Button::clicked, this, [this] {
         if (state_ == State::Error) emit retryRequested();
         else if (state_ == State::Idle) emit startRequested();
