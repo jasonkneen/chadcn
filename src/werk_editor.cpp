@@ -4,6 +4,7 @@
 #include <shadcn/werk_icons.hpp>
 #include <shadcn/navigation.hpp>
 
+#include "accessibility.hpp"
 #include "code_font.hpp"
 #include "focus_ring.hpp"
 #include "kept_colour.hpp"
@@ -258,6 +259,7 @@ FloatingFormattingToolbar::FloatingFormattingToolbar(QWidget* parent) : QFrame(p
             tool->setIconSize({14, 14});
         }
         tool->setFont(f);
+        tool->setMinimumWidth(24);
         marks_.append(tool);
         connect(tool, &Toggle::clicked, this, [this, mark] { emit markRequested(mark); });
     };
@@ -368,6 +370,7 @@ SlashMenu::SlashMenu(QWidget* parent) : ListView(parent), commands_(new QStandar
     setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     setMouseTracking(true);
     setModel(commands_);
+    detail::announceCurrent(*this);
     setAutoFillBackground(true);
     viewport()->setAutoFillBackground(true);
     detail::keepColour(*viewport(), *this, QPalette::Base, [](const QWidget& w) {
@@ -1456,6 +1459,7 @@ CommentTray::CommentTray(CommentLayer& layer, QWidget* parent) : QFrame(parent),
     expand_ = action(this, tr("Comments"));
     type(expand_, 14);
     expand_->setCheckable(true);
+    detail::setAccess(*expand_, detail::Access::Disclosure);
     next_ = new ChevronButton(this, tr("Next"), "chevron-right");
     next_->setAccessibleName(tr("Next thread"));
     next_->setToolTip(next_->accessibleName());

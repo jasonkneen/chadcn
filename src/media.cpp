@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 #include <shadcn/media.hpp>
+#include "accessibility.hpp"
 #include "playback.hpp"
 #include "video_surface.hpp"
 
@@ -126,6 +127,8 @@ VideoPlayer::VideoPlayer(QWidget* parent) : QWidget(parent),
     video_->setMinimumSize(160, 90);
     video_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     video_->setObjectName(QStringLiteral("videoRenderer"));
+    detail::setAccess(*video_, detail::Access::Group);
+    video_->setAccessibleName(tr("Video"));
 #ifndef Q_OS_WASM
     player_->setAudioOutput(audio_);
     player_->setVideoSink(video_->videoSink());

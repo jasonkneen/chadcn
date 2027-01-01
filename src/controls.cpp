@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Design source: shadcn-ui/ui local stock wrappers and style rules.
 #include <shadcn/controls.hpp>
+#include "accessibility.hpp"
 #include "animation_repaint.hpp"
 #include "focus_ring.hpp"
 #include "joined.hpp"
@@ -150,6 +151,7 @@ void Textarea::setInvalid(bool invalid) {
 }
 
 void Textarea::setError(const QString& message) {
+    detail::announceError(*this, message);
     setInvalid(!message.isEmpty());
     setAccessibleDescription(message);
 }
@@ -283,6 +285,7 @@ ToggleGroup::ToggleGroup(Qt::Orientation orientation, QWidget* parent)
     layout_->setContentsMargins(0, 0, 0, 0);
     layout_->setSpacing(0);
     setFocusPolicy(Qt::NoFocus);
+    detail::setAccess(*this, detail::Access::Group);
 }
 
 ToggleGroup::~ToggleGroup() {
@@ -298,6 +301,7 @@ void ToggleGroup::addToggle(Toggle& toggle, const QString& value) {
     layout_->addWidget(&toggle);
     values_.insert(&toggle, value.isEmpty() ? toggle.text() : value);
     toggles_.append(QPointer<Toggle>(&toggle));
+    detail::setAccess(toggle, mode_ == ToggleGroupMode::Single ? detail::Access::Radio : detail::Access::Standard);
     toggle.installEventFilter(this);
     const auto destroyedConnection = connect(&toggle, &QObject::destroyed, this, [this, key = &toggle](QObject* destroyed) {
         connections_.remove(key);
@@ -329,6 +333,7 @@ void ToggleGroup::removeToggle(Toggle& toggle) {
     values_.remove(&toggle);
     toggles_.removeAll(QPointer<Toggle>(&toggle));
     toggle.removeEventFilter(this);
+    detail::setAccess(toggle, detail::Access::Standard);
     toggle.setFocusPolicy(Qt::StrongFocus);
     toggle.setParent(nullptr);
     toggle.hide();
@@ -418,6 +423,8 @@ QList<Toggle*> ToggleGroup::toggles() const {
 void ToggleGroup::setMode(ToggleGroupMode mode) {
     if (mode_ == mode) return;
     mode_ = mode;
+    for (const auto& toggle : toggles_)
+        if (toggle) detail::setAccess(*toggle, mode_ == ToggleGroupMode::Single ? detail::Access::Radio : detail::Access::Standard);
     if (mode_ == ToggleGroupMode::Single) {
         bool found = false;
         for (const auto& toggle : toggles_) {
@@ -537,6 +544,7 @@ RadioGroup::RadioGroup(QWidget* parent) : QWidget(parent), layout_(new QVBoxLayo
     layout_->setContentsMargins(0, 0, 0, 0);
     layout_->setSpacing(8);
     buttons_->setExclusive(true);
+    detail::setAccess(*this, detail::Access::Group);
 }
 
 RadioGroup::~RadioGroup() {
@@ -778,6 +786,7 @@ private:
 };
 
 Slider::Slider(QWidget* parent) : QWidget(parent) {
+    detail::registerAccessibility(); // before the one below, which Qt then asks first
     static const bool registered = [] {
         QAccessible::installFactory([](const QString& name, QObject* object) -> QAccessibleInterface* {
             if (name == "shadcn::Slider")
@@ -1068,6 +1077,7 @@ Alert::Alert(QWidget* parent) : QFrame(parent), title_(new QLabel(this)),
     row_(new QHBoxLayout(this)) {
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Minimum);
     setFrameStyle(QFrame::NoFrame);
+    detail::setAccess(*this, detail::Access::Group);
     setAccessibleName(QStringLiteral("Alert"));
     title_->setVisible(false);
     title_->setWordWrap(true);
@@ -1155,6 +1165,14 @@ void Alert::changeEvent(QEvent* event) {
         updatePalette();
 }
 
+void Alert::showEvent(QShowEvent* event) {
+    QFrame::showEvent(event);
+    if (event->spontaneous() || !detail::appearsLate(*this)) return;
+    QStringList parts{title_->text(), description_->text()};
+    parts.removeAll(QString());
+    detail::announce(*this, parts.join(QStringLiteral(". ")), variant_ == AlertVariant::Destructive);
+}
+
 void Alert::paintEvent(QPaintEvent*) {
     QPainter painter(this);
     const auto destructive = variant_ == AlertVariant::Destructive;
@@ -1167,6 +1185,7 @@ void Alert::paintEvent(QPaintEvent*) {
 }
 
 Avatar::Avatar(const QString& fallback, QWidget* parent) : QFrame(parent), fallback_(fallback) {
+    detail::setAccess(*this, detail::Access::Text);
     setFrameStyle(QFrame::NoFrame);
     setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     setAccessibleName(fallback);
@@ -1254,6 +1273,7 @@ AvatarGroup::AvatarGroup(QWidget* parent) : QFrame(parent), layout_(new QHBoxLay
     layout_->setContentsMargins(0, 0, 0, 0);
     layout_->setSpacing(-8);
     overflowLabel_->setVisible(false);
+    detail::setAccess(*this, detail::Access::Group);
     setAccessibleName(QStringLiteral("Avatar group"));
 }
 
@@ -1321,6 +1341,7 @@ Breadcrumb::Breadcrumb(QWidget* parent) : QFrame(parent), layout_(new QHBoxLayou
     setFrameStyle(QFrame::NoFrame);
     layout_->setContentsMargins(0, 0, 0, 0);
     layout_->setSpacing(6);
+    detail::setAccess(*this, detail::Access::Group);
     setAccessibleName(QStringLiteral("Breadcrumb"));
 }
 
@@ -1360,12 +1381,12 @@ QLabel& Breadcrumb::addPage(const QString& text) {
 }
 
 QLabel& Breadcrumb::addSeparator(const QString& text) {
-    auto* label = new QLabel(text, this);
+    auto* label = new QLabel(this);
+    detail::setAccess(*label, detail::Access::Hidden);
+    label->setText(text);
     label->setTextFormat(Qt::PlainText);
     label->setAlignment(Qt::AlignVCenter);
     label->setMinimumHeight(24);
-    label->setAccessibleName(QStringLiteral("Breadcrumb separator"));
-    label->setAccessibleDescription(QStringLiteral("Presentation only"));
     detail::keepColour(*label, *this, QPalette::WindowText, muted);
     layout_->addWidget(label);
     return *label;
@@ -1536,6 +1557,7 @@ void InputGroup::setInvalid(bool invalid) {
 }
 
 void InputGroup::setError(const QString& message) {
+    detail::announceError(*this, message);
     setInvalid(!message.isEmpty());
     setAccessibleDescription(message);
 }
@@ -1599,6 +1621,7 @@ int KbdGroup::count() const { return layout_->count(); }
 
 Spinner::Spinner(QWidget* parent) : QWidget(parent) {
     setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    detail::setAccess(*this, detail::Access::Text);
     setAccessibleName(QStringLiteral("Loading"));
     timer_.setInterval(80);
     connect(&timer_, &QTimer::timeout, this, [this] {

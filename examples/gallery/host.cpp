@@ -315,6 +315,25 @@ public:
         disconnect(qApp, nullptr, this, nullptr);
         active.clear();
     }
+#ifdef Q_OS_WASM
+    // The canvas is one part of a page. Past its first or last control the focus goes on to the
+    // page's own, where Qt would start again from the other end and never let go.
+    bool focusNextPrevChild(bool next) override {
+        QPointer<QWidget> from = focusWidget();
+        if (!QWidget::focusNextPrevChild(next)) return false;
+        auto* to = focusWidget();
+        if (!from || from == to || QApplication::activePopupWidget()) return true;
+        for (auto* widget = nextInFocusChain(); widget != this; widget = widget->nextInFocusChain()) {
+            if (widget != from && widget != to) continue;
+            if ((widget == from) != next) {
+                to->clearFocus();
+                emscripten::val::module_property("leaveGallery")(next);
+            }
+            break;
+        }
+        return true;
+    }
+#endif
     void changeMode(ColorMode value) {
         install(*qApp, Theme::preset(selectedTheme, value), animation);
         updateMode();

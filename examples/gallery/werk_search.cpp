@@ -38,6 +38,7 @@ void findInPage(Card* card) {
     reopen->hide();
     auto* paper = new QTextEdit(card);
     paper->setReadOnly(true);
+    paper->setAccessibleName(QObject::tr("Page"));
     paper->setFrameShape(QFrame::NoFrame);
     paper->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     paper->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);

@@ -1170,6 +1170,7 @@ private slots:
             QCoreApplication::processEvents();
             if (first != second) install(*qApp, Theme::neutral(second), MotionPolicy::Reduced);
             QCoreApplication::processEvents();
+            shown->resize(320, 240); // without a screen, a window now and then opens at its smallest size
             return shown->grab().toImage();
         };
         for (const auto& [name, make] : cases)

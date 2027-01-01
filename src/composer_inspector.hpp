@@ -2,6 +2,7 @@
 #pragma once
 
 #include <shadcn/agent_composer.hpp>
+#include "accessibility.hpp"
 #include <QBoxLayout>
 #include <QGraphicsOpacityEffect>
 #include <QJsonArray>
@@ -58,7 +59,9 @@ public:
         nav->setSpacing(2);
         column->addLayout(nav);
         for (const auto& name : {tr("Activity"), tr("Changes"), tr("Files"), tr("History")}) {
-            auto* button = new QPushButton(name, this);
+            auto* button = new QPushButton(this);
+            detail::setAccess(*button, detail::Access::Current);
+            button->setText(name);
             button->setProperty("tab", true);
             button->setCheckable(true);
             button->setObjectName("composer" + name);

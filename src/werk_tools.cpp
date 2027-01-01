@@ -4,6 +4,7 @@
 #include <shadcn/werk_icons.hpp>
 #include <shadcn/data.hpp>
 
+#include "accessibility.hpp"
 #include "code_font.hpp"
 #include "focus_ring.hpp"
 #include "scrollbar_style.hpp"
@@ -1283,6 +1284,7 @@ VimIndicator::VimIndicator(QWidget* parent)
       problem_(new Badge({}, this)), choices_(new QWidget(this)) {
     setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Preferred);
     setFocusPolicy(Qt::StrongFocus);
+    detail::setAccess(*this, detail::Access::Group);
     new detail::FocusRing(*this);
     auto* row = new detail::ToolRow(this);
     row->setSpacing(4);

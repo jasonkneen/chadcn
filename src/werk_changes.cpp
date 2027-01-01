@@ -8,6 +8,7 @@
 #include <shadcn/overlays.hpp>
 #include <shadcn/rows.hpp>
 
+#include "accessibility.hpp"
 #include "code_font.hpp"
 #include "focus_ring.hpp"
 #include "scrollbar_style.hpp"
@@ -162,10 +163,9 @@ public:
 Button* foldButton(QWidget* parent) { return new FoldButton(parent); }
 
 void disclosure(Button& button, bool expanded, const QString& what) {
+    detail::setAccess(button, detail::Access::Disclosure);
     button.setIcon(werkIcon(expanded ? "chevron-down" : "chevron-right"));
-    const auto name = expanded ? QObject::tr("Collapse %1").arg(what) : QObject::tr("Expand %1").arg(what);
-    button.setAccessibleName(name);
-    button.setToolTip(tip(name));
+    button.setToolTip(tip(expanded ? QObject::tr("Collapse %1").arg(what) : QObject::tr("Expand %1").arg(what)));
 }
 
 QVBoxLayout* column(QWidget* parent, int gap = 12) {
@@ -1150,7 +1150,7 @@ int DiffMeter::litBlocks() const {
     if (total <= 220) return 4;
     return 5;
 }
-QSize DiffMeter::sizeHint() const { return countsSize(*this, {added_, removed_}, showCounts_, true); }
+QSize DiffMeter::sizeHint() const { return countsSize(*this, {added_, removed_}, showCounts_, true).expandedTo({24, 24}); }
 void DiffMeter::paintEvent(QPaintEvent*) {
     paintCounts(*this, {added_, removed_}, showCounts_, true, litBlocks());
 }
@@ -1446,7 +1446,10 @@ ChangesBar::ChangesBar(QWidget* parent) : QWidget(parent) {
     form->addWidget(cancel_);
     form->addWidget(agent_);
     form->addWidget(submit_);
-    connect(review_, &Button::clicked, this, &ChangesBar::reviewRequested);
+    connect(review_, &Button::clicked, this, [this](bool checked) {
+        if (review_->isCheckable()) review_->setChecked(!checked); // whoever shows the review says when it is open
+        emit reviewRequested();
+    });
     connect(meter_, &DiffMeter::clicked, this, &ChangesBar::reviewRequested);
     connect(commit_, &Button::clicked, this, &ChangesBar::startCommit);
     connect(push_, &Button::clicked, this, &ChangesBar::pushRequested);
@@ -1469,6 +1472,9 @@ void ChangesBar::setLeadingWidget(QWidget* widget) {
     leading_->setVisible(widget != nullptr);
 }
 void ChangesBar::setReviewExpanded(bool expanded) {
+    review_->setCheckable(true);
+    detail::setAccess(*review_, detail::Access::Disclosure);
+    review_->setChecked(expanded);
     review_->setIcon(werkIcon(expanded ? "chevron-down" : "chevron-right"));
 }
 void ChangesBar::setChanges(int files, int additions, int deletions) {
@@ -1929,6 +1935,7 @@ bool ChecksList::hasFailures() const {
 void ChecksList::rebuild() {
     summary_->setText(summary());
     heading_->setEnabled(!checks_.isEmpty());
+    heading_->setAccessibleName(tr("Checks, %1").arg(summary()));
     disclosure(*heading_, !isCollapsed(), summary());
     if (rows_) {
         layout()->removeWidget(rows_);
@@ -2096,6 +2103,7 @@ BranchPicker::BranchPicker(QWidget* parent)
     popup_->content().addWidget(note_);
     results_->setAccessibleName(tr("Branches and worktree actions"));
     results_->setModel(model_);
+    detail::announceCurrent(*results_);
     results_->setCompact(true);
     results_->setEditTriggers(QListView::NoEditTriggers);
     results_->setMaximumHeight(176);

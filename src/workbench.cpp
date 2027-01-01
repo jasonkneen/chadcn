@@ -368,7 +368,7 @@ bool CodeWorkspace::openFile(const QString& path) {
         const QSignalBlocker block(tabs_);
         const auto index = tabs_->addTab(QString{});
         tabs_->setTabData(index, path);
-        tabs_->setTabToolTip(index, path.toHtmlEscaped());
+        tabs_->setTabToolTip(index, Qt::mightBeRichText(path) ? path.toHtmlEscaped() : path);
         tabs_->setCurrentIndex(index);
         editors_->addWidget(file);
     }

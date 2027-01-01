@@ -3,6 +3,7 @@
 #include <shadcn/werk_icons.hpp>
 #include <shadcn/overlays.hpp>
 
+#include "accessibility.hpp"
 #include "button_surface.hpp"
 #include "code_font.hpp"
 #include "scrollbar_style.hpp"
@@ -97,11 +98,7 @@ QFont triggerFont(const SettingsSelect& button, qreal size) {
 QString buttonText(QString label) { return label.replace(u'&', QStringLiteral("&&")); }
 
 void announceText(QWidget* widget, const QString& text, bool urgent = false) {
-    if (!widget->isVisible() || text.isEmpty()) return;
-    QAccessibleAnnouncementEvent event(widget, text);
-    event.setPoliteness(urgent ? QAccessible::AnnouncementPoliteness::Assertive
-                               : QAccessible::AnnouncementPoliteness::Polite);
-    QAccessible::updateAccessibility(&event);
+    detail::announce(*widget, text, urgent);
 }
 
 QIcon chevron(bool open) { return open ? werkIcon("chevron-up") : werkIcon("chevron-down"); }
@@ -533,6 +530,7 @@ public:
             connect(input, &QLineEdit::textChanged, this, [this] { filter(); });
         }
         list_->setAccessibleName(tr("Options"));
+        detail::announceCurrent(*list_);
         list_->setFrameShape(QFrame::NoFrame);
         // Let the popover paint the surface behind unselected rows. A hidden
         // popup can otherwise keep the viewport's previous theme background.
@@ -1233,10 +1231,11 @@ Notice::Notice(const QString& title, QWidget* parent) : QFrame(parent), d(std::m
     d->body->setWordWrap(true);
     d->body->setTextInteractionFlags(Qt::TextSelectableByMouse);
     d->disclosure = new Button(tr("Conflict details"), this);
+    detail::setAccess(*d->disclosure, detail::Access::Disclosure);
     d->disclosure->setCheckable(true);
     d->disclosure->setVariant(Variant::Ghost);
     d->disclosure->setButtonSize(ButtonSize::Sm);
-    d->disclosure->setFixedHeight(20);
+    d->disclosure->setFixedHeight(24);
     connect(d->disclosure, &Button::clicked, this, &Notice::setDetailsExpanded);
     d->root->addWidget(d->disclosure, 0, Qt::AlignLeading);
     d->paths = new NoticeWell(this);
@@ -1261,6 +1260,7 @@ Notice::Notice(const QString& title, QWidget* parent) : QFrame(parent), d(std::m
     d->editor->setWordWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
     d->editor->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     d->details = new Button(tr("Details"), d->codeWell);
+    detail::setAccess(*d->details, detail::Access::Disclosure);
     d->details->setCheckable(true);
     d->details->setVariant(Variant::Ghost);
     d->details->setButtonSize(ButtonSize::Xs);
@@ -1433,7 +1433,6 @@ void Notice::refresh() {
     d->editor->setVisible(d->expanded);
     d->details->setChecked(d->expanded);
     d->details->setIcon(chevron(d->expanded));
-    d->details->setAccessibleName(d->expanded ? tr("Hide details") : tr("Show details"));
     auto palette = d->editor->palette();
     palette.setColor(QPalette::Base, colour(*this, Role::Muted));
     palette.setColor(QPalette::Text, colour(*this, Role::CardForeground));

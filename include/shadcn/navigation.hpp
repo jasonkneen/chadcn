@@ -160,6 +160,7 @@ private:
         bool ownedContent = false;
     };
     void select(int index, bool focus);
+    void updateTabStop();
     int indexFor(const QString& value) const;
     void restyle();
     Qt::Orientation orientation_;

@@ -2,6 +2,7 @@
 #include <shadcn/werk_files.hpp>
 #include <shadcn/werk_icons.hpp>
 
+#include "accessibility.hpp"
 #include "code_font.hpp"
 #include "werk_editor_layout.hpp"
 #include "werk_highlighter.hpp"
@@ -500,7 +501,8 @@ void DocumentTabStrip::refresh() {
         }
         if (item.pinned) description += '\n' + tr("Pinned");
         bar_->setTabText(i, literal(label));
-        bar_->setTabToolTip(i, tip(description));
+        // Qt reads a tab's tool tip out as it stands, so leave the escaping to names that need it.
+        bar_->setTabToolTip(i, Qt::mightBeRichText(description) ? tip(description) : description);
         bar_->setAccessibleTabName(i, description);
         bar_->setTabIcon(i, item.icon.isNull() ? FileThemeIcon::iconFor(*this, {}, item.title, false) : item.icon);
         if (auto* button = static_cast<TabClose*>(bar_->tabButton(i, QTabBar::RightSide))) {
@@ -721,6 +723,7 @@ void TabPath::setAncestors(const QStringList& labels) {
         connect(button, &Button::clicked, this, [this, index] { emit ancestorActivated(index); });
         ancestors_->addWidget(button);
         auto* separator = fileTool(this, isRightToLeft() ? "chevron-left" : "chevron-right", {});
+        detail::setAccess(*separator, detail::Access::Hidden);
         separator->setFixedSize(14, 14);
         separator->setEnabled(false);
         ancestors_->addWidget(separator);
@@ -1510,6 +1513,7 @@ ImageViewer::ImageViewer(QWidget* parent)
     auto* header = new FileBar(this);
     column->addWidget(header);
     column->addWidget(view_, 1);
+    detail::setAccess(*view_, detail::Access::Group);
     view_->setBackgroundBrush(colour(*this, Role::Muted));
     view_->setScene(new QGraphicsScene(view_));
     view_->setFrameShape(QFrame::NoFrame);
@@ -2326,6 +2330,7 @@ FileDropZone::FileDropZone(QWidget* parent) : QWidget(parent) {
     setFocusPolicy(Qt::StrongFocus);
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
     setCursor(Qt::PointingHandCursor);
+    detail::setAccess(*this, detail::Access::Button);
     setPrompt(tr("Drop files or choose files…"));
     setAccessibleDescription(tr("Drop local files here or press Enter to choose files."));
     new detail::FocusRing(*this);

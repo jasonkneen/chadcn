@@ -4,6 +4,7 @@
 #include <shadcn/overlays.hpp>
 #include <shadcn/werk_files.hpp>
 
+#include "accessibility.hpp"
 #include "focus_ring.hpp"
 #include "kept_colour.hpp"
 #include <shadcn/controls.hpp>
@@ -92,10 +93,7 @@ QColor bubbleText(const QWidget& widget, BubbleVariant variant) {
 }
 
 void announce(QObject* object, const QString& message) {
-    if (!object || message.isEmpty()) return;
-    QAccessibleAnnouncementEvent event(object, message);
-    event.setPoliteness(QAccessible::AnnouncementPoliteness::Polite);
-    QAccessible::updateAccessibility(&event);
+    if (object) detail::speak(*object, message);
 }
 
 } // namespace
@@ -106,6 +104,7 @@ Toast::Toast(int id, const QString& title, const QString& description, QWidget* 
       description_(new QLabel(description, this)), action_(new Button(QString{}, this)),
       close_(new Button(QStringLiteral("×"), this)) {
     setObjectName(QStringLiteral("toast"));
+    detail::setAccess(*this, detail::Access::Group);
     setAttribute(Qt::WA_Hover);
     setFocusPolicy(Qt::StrongFocus);
     new detail::FocusRing(*this);
@@ -415,12 +414,21 @@ void Sonner::positionHost() {
     move(x, y);
 }
 
+namespace {
+/// Return opens an attachment that has something to open. A button cannot hold others, so one
+/// with actions is a group.
+void setAttachmentAccess(Attachment& attachment, bool opens, const QLayout& actions) {
+    detail::setAccess(attachment, opens && actions.isEmpty() ? detail::Access::Button : detail::Access::Group);
+}
+} // namespace
+
 Attachment::Attachment(QWidget* parent) : QFrame(parent), media_(new QLabel(this)),
     title_(new QLabel(this)), description_(new QLabel(this)), contentHost_(new QWidget(this)),
     outer_(new QHBoxLayout(this)), content_(new QVBoxLayout(contentHost_)),
     actions_(new QHBoxLayout) {
     setFrameStyle(QFrame::NoFrame);
     setFocusPolicy(Qt::StrongFocus);
+    detail::setAccess(*this, detail::Access::Group);
     setAttribute(Qt::WA_Hover);
     setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Preferred);
     media_->setAlignment(Qt::AlignCenter);
@@ -462,6 +470,7 @@ void Attachment::setDescription(const QString& description) {
 
 void Attachment::setSource(const QUrl& source) {
     source_ = source;
+    setAttachmentAccess(*this, source.isValid(), *actions_);
     if (title_->text().isEmpty()) setTitle(source.fileName());
     media_->setToolTip(source.toDisplayString());
 }
@@ -474,12 +483,14 @@ void Attachment::setPreview(const QPixmap& preview) {
     if (preview_.isNull()) media_->setText(QStringLiteral("FILE"));
     else media_->setPixmap(preview_.scaled(media_->size(), Qt::KeepAspectRatioByExpanding,
                                            Qt::SmoothTransformation));
+    setAttachmentAccess(*this, source_.isValid() || !preview_.isNull(), *actions_);
     update();
 }
 
 void Attachment::setTextPreview(const QString& text) {
     setPreview({});
     textPreview_ = text;
+    setAttachmentAccess(*this, source_.isValid() || !text.isNull(), *actions_);
 }
 
 bool Attachment::openPreview() {
@@ -528,6 +539,7 @@ QString Attachment::description() const { return description_->text(); }
 Button& Attachment::addAction(const QString& text) {
     auto* action = new AttachmentAction(text, this);
     actions_->addWidget(action);
+    setAttachmentAccess(*this, false, *actions_);
     connect(action, &QPushButton::clicked, this, [this, action] { emit actionTriggered(action->text()); });
     return *action;
 }
@@ -928,7 +940,9 @@ MessageScroller::MessageScroller(QWidget* parent) : QFrame(parent), area_(new Sc
         updateButtons();
     });
     area_->viewport()->installEventFilter(this);
+    detail::setAccess(*this, detail::Access::Group);
     setAccessibleName(QStringLiteral("Message scroller"));
+    area_->setAccessibleName(QStringLiteral("Messages"));
 }
 
 void MessageScroller::addWidget(QWidget& widget) {

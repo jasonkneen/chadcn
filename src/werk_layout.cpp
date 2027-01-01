@@ -6,6 +6,7 @@
 #include <shadcn/navigation.hpp>
 #include <shadcn/werk_icons.hpp>
 
+#include "accessibility.hpp"
 #include "focus_ring.hpp"
 #include "surface_paint.hpp"
 #include "kept_colour.hpp"
@@ -362,6 +363,7 @@ public:
         setVariant(Variant::Ghost);
         setCursor(Qt::PointingHandCursor);
         setCheckable(true);
+        detail::setAccess(*this, kind == Kind::Tabs ? detail::Access::Tab : detail::Access::Current);
         setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
         if (kind == Kind::Rail) return;
         auto* row = new QHBoxLayout(this);
@@ -506,6 +508,7 @@ private:
 NavigationStrip::NavigationStrip(Kind kind, QWidget* parent)
     : QFrame(parent), kind_(kind), outer_(column(this, 0)),
       strip_(new QBoxLayout(kind == Kind::Rail ? QBoxLayout::TopToBottom : QBoxLayout::LeftToRight)) {
+    detail::setAccess(*this, kind == Kind::Tabs ? detail::Access::TabList : detail::Access::Group);
     captions_ = kind == Kind::Tabs;
     strip_->setContentsMargins(0, 0, 0, 0);
     strip_->setSpacing(kind == Kind::Rail ? 4 : 0);
@@ -1468,6 +1471,7 @@ void MobileWorkspaceSwitcher::setWorkspaces(const QList<NavigationItem>& items) 
     reconcile(*list_, items_, rows_, items, [this](const QString& id) {
         auto* entry = new MobileListRow(list_->parentWidget());
         entry->button().setCheckable(true);
+        detail::setAccess(entry->button(), detail::Access::Current);
         entry->setChevronVisible(false);
         entry->setDividerVisible(false);
         entry->setTileVisible(true);

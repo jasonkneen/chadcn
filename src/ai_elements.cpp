@@ -3,6 +3,7 @@
 #include <shadcn/ai.hpp>
 #include <shadcn/werk_icons.hpp>
 
+#include "accessibility.hpp"
 #include "code_font.hpp"
 #include "focus_ring.hpp"
 #include "surface_paint.hpp"
@@ -813,6 +814,7 @@ MessageQueue::MessageQueue(QWidget* parent)
       scroll_(new ScrollArea(this)),
       list_(nullptr) {
     setFrameStyle(QFrame::NoFrame);
+    detail::setAccess(*this, detail::Access::Group);
     setAccessibleName(QStringLiteral("Queued messages"));
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(12, 6, 6, 6);
@@ -885,17 +887,27 @@ void MessageQueue::insert(int index, const QueuedMessage& message) {
     for (auto* button : {send, edit, remove}) button->setFocusPolicy(Qt::TabFocus);
     connect(send, &QPushButton::clicked, this, [this, row] { emit sendRequested(indexOf(row)); });
     connect(edit, &QPushButton::clicked, this, [this, row] { emit editRequested(indexOf(row)); });
-    connect(remove, &QPushButton::clicked, this, [this, row] { take(indexOf(row)); });
+    connect(remove, &QPushButton::clicked, this, [this, row, line] {
+        take(indexOf(row));
+        // The queue itself hides with its last message.
+        detail::announce(*window(), QStringLiteral("Removed from queue: %1").arg(line));
+    });
     list_->insertWidget(index, row);
     row->show();
-    rows_.insert(index, {message, row, send});
+    rows_.insert(index, {message, row, send, edit, remove});
+    detail::tabInLayoutOrder(*this);
     refresh();
     emit messagesChanged();
 }
 
 QueuedMessage MessageQueue::take(int index) {
     const auto row = rows_.takeAt(index);
-    // One of the row's own buttons may be asking.
+    // One of the row's own buttons may be asking. Hiding it would leave the keyboard on
+    // whatever comes next, which is the button that sends the following message.
+    if (const auto* held = window()->focusWidget(); held && row.widget->isAncestorOf(held) && !rows_.isEmpty()) {
+        const auto& next = rows_.at(std::min(index, count() - 1));
+        (held == row.send ? next.send : held == row.edit ? next.edit : next.remove)->setFocus();
+    }
     row.widget->hide();
     list_->removeWidget(row.widget);
     row.widget->deleteLater();
@@ -1358,6 +1370,8 @@ Confirmation::Confirmation(QWidget* parent)
       approveButton_(new Button(QStringLiteral("Approve"), actionsHost_)),
       statusBadge_(new Badge(QString{}, this)) {
     setFrameStyle(QFrame::NoFrame);
+    detail::setAccess(*this, detail::Access::Group);
+    setAccessibleName(title_->text());
     layout_->setContentsMargins(16, 14, 16, 14);
     layout_->setSpacing(10);
 
@@ -1405,7 +1419,10 @@ Confirmation::Confirmation(QWidget* parent)
     updateStateUi();
 }
 
-void Confirmation::setTitle(const QString& title) { title_->setText(title); }
+void Confirmation::setTitle(const QString& title) {
+    title_->setText(title);
+    setAccessibleName(title);
+}
 
 void Confirmation::setDescription(const QString& description) {
     description_->setText(description);
@@ -1421,6 +1438,15 @@ void Confirmation::setState(ConfirmationState state) {
     if (state_ == state) return;
     state_ = state;
     updateStateUi();
+    detail::announce(*this, statusBadge_->text());
+}
+
+void Confirmation::showEvent(QShowEvent* event) {
+    QFrame::showEvent(event);
+    if (event->spontaneous() || state_ != ConfirmationState::Pending || !detail::appearsLate(*this)) return;
+    QStringList parts{title_->text(), description_->text()};
+    parts.removeAll(QString());
+    detail::announce(*this, parts.join(u' '), true);
 }
 
 void Confirmation::updateStateUi() {
@@ -1640,6 +1666,7 @@ PromptInput::PromptInput(QWidget* parent)
     layout_->addWidget(attachmentsHost_);
 
     input_->setProperty("shadcnEmbedded", true);
+    input_->setAccessibleName(tr("Message"));
     input_->viewport()->setAutoFillBackground(false);
     // Starts at one line and grows with its content, up to a cap -- matching
     // upstream's auto-sizing textarea instead of always reserving ~6 lines.
@@ -2266,6 +2293,8 @@ void InlineCitation::changeEvent(QEvent* event) {
 FileTree::FileTree(QWidget* parent)
     : QFrame(parent), layout_(new QVBoxLayout(this)) {
     setFrameStyle(QFrame::NoFrame);
+    detail::setAccess(*this, detail::Access::Group);
+    setAccessibleName(tr("Files"));
     root_.isFolder = true;
     root_.expanded = true;
     layout_->setContentsMargins(8, 8, 8, 8);
@@ -2352,14 +2381,27 @@ void FileTree::setExpanded(const QString& folderPath, bool expanded) {
 }
 
 void FileTree::rebuild() {
+    // The row in use may be one of these, so they stay until there is another to take over.
+    QWidgetList replaced;
     while (auto* item = layout_->takeAt(0)) {
-        if (auto* w = item->widget()) {
-            w->hide();
-            w->deleteLater();
-        }
+        if (auto* w = item->widget()) replaced << w;
         delete item;
     }
     for (auto* child : root_.children) renderNode(child, 0);
+    if (const auto* held = window()->focusWidget(); replaced.contains(held)) {
+        for (int i = 0; i < layout_->count(); ++i) {
+            auto* row = layout_->itemAt(i)->widget();
+            if (row->objectName() != held->objectName()) continue;
+            row->show();
+            row->setFocus();
+            break;
+        }
+    }
+    for (auto* row : std::as_const(replaced)) {
+        row->hide();
+        row->deleteLater();
+    }
+    detail::tabInLayoutOrder(*this);
 }
 
 namespace {
@@ -2379,6 +2421,19 @@ void FileTree::renderNode(Node* node, int depth) {
     btn->setFocusPolicy(Qt::StrongFocus);
     btn->setProperty("shadcnRadius", 6.0);
     btn->setMinimumHeight(26);
+    btn->setObjectName(node->path);
+    if (node->isFolder) {
+        detail::setAccess(*btn, detail::Access::Disclosure);
+        btn->setCheckable(true);
+        btn->setChecked(node->expanded);
+    }
+    btn->setAccessibleName(node->name);
+    const auto status = node->status == FileChangeStatus::Added      ? tr("Added")
+                        : node->status == FileChangeStatus::Modified ? tr("Modified")
+                        : node->status == FileChangeStatus::Deleted  ? tr("Deleted")
+                                                                     : QString();
+    const auto level = tr("Level %1").arg(depth + 1);
+    btn->setAccessibleDescription(status.isEmpty() ? level : tr("%1, %2").arg(level, status));
     auto* row = new QHBoxLayout(btn);
     row->setContentsMargins(depth * 14 + 4, 2, 6, 2);
     row->setSpacing(6);
@@ -2409,6 +2464,7 @@ void FileTree::renderNode(Node* node, int depth) {
                                  : node->status == FileChangeStatus::Modified ? QStringLiteral("M")
                                                                               : QStringLiteral("D");
             auto* tag = new Badge(tagText, btn);
+            detail::setAccess(*tag, detail::Access::Hidden); // the row says it in full
             tag->setVariant(node->status == FileChangeStatus::Deleted ? Variant::Destructive
                                                                       : Variant::Secondary);
             row->addWidget(tag, 0);
@@ -2965,6 +3021,7 @@ AssistantMessage& Chat::addAssistantMessage(const QString& markdown) {
     scroller_->addWidget(*msg);
     detail::tabInLayoutOrder(*this);
     ++messageCount_;
+    reply_ = msg;
     return *msg;
 }
 
@@ -2981,6 +3038,15 @@ bool Chat::focusNextPrevChild(bool next) {
 }
 
 void Chat::setStatus(ai::ChatStatus status) {
+    // A reply is read out once, when it is complete, and not a few words at a time as it grows.
+    if (isBusy() && status == ai::ChatStatus::Error) {
+        detail::announce(*this, tr("The response failed"), true);
+    } else if (isBusy() && status == ai::ChatStatus::Ready && reply_) {
+        QTextDocument text;
+        text.setMarkdown(reply_->text());
+        detail::announce(*this, text.toPlainText().trimmed());
+        reply_ = nullptr;
+    }
     status_ = status;
     prompt_->setBusy(status == ai::ChatStatus::Submitted || status == ai::ChatStatus::Streaming);
     if (status == ai::ChatStatus::Error) queue_->setPaused(true);

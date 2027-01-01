@@ -612,6 +612,7 @@ QWidget* demo(const QString& name, QWidget* parent) {
         Table* table =
             name == "data-table" ? static_cast<Table*>(new DataTable(host)) : new Table(host);
         table->setFixedSize(440, 148);
+        table->setAccessibleName("Invoices");
         auto* model = new QStandardItemModel(table);
         model->setHorizontalHeaderLabels({"Invoice", "Status", "Method", "Amount"});
         model->appendRow({new QStandardItem("INV001"), new QStandardItem("Paid"),
@@ -712,6 +713,7 @@ QWidget* demo(const QString& name, QWidget* parent) {
     } else if (name == "scroll-area") {
         auto* scroll = new ScrollArea(host);
         scroll->setFixedSize(280, 210);
+        scroll->setAccessibleName("Tags");
         auto* contents = new QWidget;
         auto* rows = new QVBoxLayout(contents);
         rows->addWidget(new Label("Tags", contents));
@@ -923,6 +925,7 @@ QWidget* demo(const QString& name, QWidget* parent) {
         // heading row among them so the heading treatment is visible.
         auto* list = new ListView(host);
         list->setFixedSize(400, 320);
+        list->setAccessibleName("Lessons");
         list->setCompactBelow(260);
         auto* model = new QStandardItemModel(list);
         const auto row = [](const QString& title, const QString& description,
@@ -950,6 +953,7 @@ QWidget* demo(const QString& name, QWidget* parent) {
         // are all visible at once.
         auto* outline = new TreeView(host);
         outline->setFixedSize(400, 300);
+        outline->setAccessibleName("Course outline");
         auto* model = new QStandardItemModel(outline);
         model->setHorizontalHeaderLabels({});
         const auto lesson = [](const QString& title, const QString& trailing) {
@@ -979,6 +983,7 @@ QWidget* demo(const QString& name, QWidget* parent) {
         // scale and the block spacing are both visible.
         auto* prose = new Prose(host);
         prose->setFixedSize(420, 320);
+        prose->setAccessibleName("Lesson 4");
         prose->setHtml(QStringLiteral(
             "<h1>Lesson 4</h1>"
             "<p>A system takes an input, does something to it, and produces an "
@@ -1248,6 +1253,7 @@ QWidget* demo(const QString& name, QWidget* parent) {
     } else if (name == "scroll-fade") {
         auto* area = new ScrollArea(host);
         area->setFixedSize(360, 180);
+        area->setAccessibleName("Items");
         auto* list = new QWidget(area);
         auto* lv = new QVBoxLayout(list);
         for (int i = 1; i <= 14; ++i)
@@ -1692,6 +1698,7 @@ print(calculate_primes(50)))"));
         leftCard->content().addLayout(ctrlRow);
 
         auto* prog = new Progress(leftCard);
+        prog->setAccessibleName("Token sync");
         prog->setValue(68);
         leftCard->content().addWidget(prog);
 

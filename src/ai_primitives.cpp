@@ -2,6 +2,7 @@
 // Design source: shadcn-ui/ui @ 7d685c2 (commit 4233ed1: trace, code-block and shimmer).
 #include <shadcn/ai.hpp>
 
+#include "accessibility.hpp"
 #include "animation_repaint.hpp"
 #include "code_font.hpp"
 #include "focus_ring.hpp"
@@ -82,10 +83,7 @@ void rounded(QPainter& painter, const QRectF& rect, double cornerRadius,
 }
 
 void announcePolite(QObject* object, const QString& message) {
-    if (!object || message.isEmpty()) return;
-    QAccessibleAnnouncementEvent event(object, message);
-    event.setPoliteness(QAccessible::AnnouncementPoliteness::Polite);
-    QAccessible::updateAccessibility(&event);
+    if (object) detail::speak(*object, message);
 }
 
 void paintGlyph(QPainter& painter, const QRectF& bounds, TraceGlyph glyph,
@@ -968,6 +966,7 @@ CodeBlockContent::CodeBlockContent(QWidget* parent)
       highlighter_(new SimpleCodeHighlighter(document(), this)) {
     setFrameStyle(QFrame::NoFrame);
     setReadOnly(true);
+    setAccessibleName(tr("Code"));
     setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard);
     setFocusPolicy(Qt::StrongFocus);
     setLineWrapMode(QPlainTextEdit::NoWrap);
@@ -1024,6 +1023,7 @@ void CodeBlockContent::setLines(const QList<CodeLine>& lines, const QString& lan
 
 void CodeBlockContent::setLanguage(const QString& language) {
     language_ = language;
+    setAccessibleName(language.isEmpty() ? tr("Code") : tr("Code, %1").arg(language));
     static_cast<SimpleCodeHighlighter*>(highlighter_)->setLanguage(language);
 }
 
@@ -1714,6 +1714,7 @@ TraceCollapsibleTrigger::TraceCollapsibleTrigger(const QString& title, QWidget* 
       line_(new TraceLine(title, this)),
       chevron_(new TraceIcon(TraceGlyph::ChevronRight, this)),
       chevronAnim_(new QVariantAnimation(this)) {
+    detail::setAccess(*this, detail::Access::Disclosure);
     setCheckable(true);
     setFocusPolicy(Qt::StrongFocus);
     setCursor(Qt::PointingHandCursor);
@@ -1761,6 +1762,7 @@ QSize TraceCollapsibleTrigger::minimumSizeHint() const {
 
 void TraceCollapsibleTrigger::setExpandable(bool expandable) {
     chevron_->setVisible(expandable);
+    detail::setAccess(*this, expandable ? detail::Access::Disclosure : detail::Access::Group);
     setFocusPolicy(expandable ? Qt::StrongFocus : Qt::NoFocus);
     setCursor(expandable ? Qt::PointingHandCursor : Qt::ArrowCursor);
     // The line inside keeps its own colours, so this only stops clicks and the hover colour.

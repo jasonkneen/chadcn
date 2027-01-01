@@ -4,6 +4,7 @@
 #include <shadcn/werk_icons.hpp>
 #include <shadcn/werk_tools.hpp>
 
+#include "accessibility.hpp"
 #include "focus_ring.hpp"
 #include "kept_colour.hpp"
 
@@ -883,6 +884,7 @@ public:
         setProperty("shadcnRadius", 4.0);
         new detail::FocusRing(*this);
         setCheckable(true);
+        detail::setAccess(*this, detail::Access::Current);
     }
     QSize sizeHint() const override { return {137, 32}; }
 

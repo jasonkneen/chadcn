@@ -74,6 +74,10 @@ void fitHeight(QWidget& canvas) {
 } // namespace
 
 int main(int argc, char** argv) {
+#ifdef Q_OS_WASM
+    // Otherwise Qt waits for a hidden button, and until it is pressed a screen reader finds nothing.
+    qputenv("QT_WASM_ENABLE_ACCESSIBILITY", "1");
+#endif
     QApplication app(argc, argv);
     QCoreApplication::setApplicationName("shadcn-cpp gallery"); // Preserve settings paths.
     QApplication::setApplicationDisplayName("chadcn");

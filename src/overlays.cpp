@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: MIT
 // Adapted from shadcn/ui Radix components and Nova styles.
+#include "accessibility.hpp"
 #include "glyphs.hpp"
 #include "kept_colour.hpp"
 #include "surface_paint.hpp"
 
+#include <QAccessible>
 #include <QApplication>
 #include <QGraphicsOpacityEffect>
 #include <QHBoxLayout>
@@ -68,6 +70,7 @@ Dialog::Dialog(QWidget* parent)
     f.setWeight(QFont::Medium);
     title_->setFont(f);
     title_->setTextFormat(Qt::PlainText);
+    detail::setHeading(*title_, 2);
     description_->setTextFormat(Qt::PlainText);
     title_->setWordWrap(true);
     description_->setWordWrap(true);
@@ -418,6 +421,12 @@ void Popover::showFor(QWidget& anchor, Side side, int offset) {
         owner_->removeEventFilter(this);
     anchor_ = &anchor;
     owner_ = anchor.window();
+    // Without a name of its own it is called what opened it, which can be another control next time.
+    if (const auto given = accessibleName(); given.isEmpty() || given == property("shadcnAnchorName").toString()) {
+        const auto* opener = QAccessible::queryAccessibleInterface(&anchor);
+        setAccessibleName(opener ? opener->text(QAccessible::Name) : QString());
+        setProperty("shadcnAnchorName", accessibleName());
+    }
     side_ = side;
     offset_ = std::max(0, offset);
     anchor.installEventFilter(this);

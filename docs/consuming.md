@@ -96,6 +96,18 @@ for custom shaders, the native gallery and the WebAssembly build.
   reverses either direction. C picks the output, then N, P and C select
   a destination and connect it. Escape cancels. Keyboard connections use
   the same graph validation, rejection signals and undo history as dragging.
+- Tab goes from the canvas into the controls inside its nodes and on to the
+  next control after it.
+- In the browser, Qt keeps accessibility off until a hidden button is pressed.
+  Set `QT_WASM_ENABLE_ACCESSIBILITY=1` before creating QApplication to turn it
+  on from the start. Qt then keeps Tab inside the canvas in both directions, so
+  the page has to take the focus back at either end. `focusNextPrevChild` in
+  `examples/gallery/host.cpp` and `leaveGallery` in `examples/wasm/app.js` show
+  how. The library completes what Qt 6.12 leaves out for the browser: the names
+  of text fields, states, headings, dialogs, menus, and the contents of lists,
+  tables and trees. It does so for every widget in the application, and needs
+  nothing from the page. A table with more than 2000 cells gives the rows that
+  are in view and the number of all of them.
 - Transcript checkpoints retain a message count and token counters. Restore
   truncates subsequent messages and restores the counters. It preserves
   edits to earlier messages. Clear resets all counters and the context limit.

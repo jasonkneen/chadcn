@@ -25,7 +25,8 @@
 | `ChatStatus` (`ready` \| `submitted` \| `streaming` \| `error`) | `shadcn::ai::ChatStatus` |
 | `UIMessage` / `UIMessagePart` | `shadcn::ai::UIMessage` / `shadcn::ai::UIMessagePart` / `ChatTranscript` |
 | `UIToolInvocation["state"]` (7 states) | `shadcn::ai::ToolUIPartState` -> `ToolCall::setPartState(...)` |
-| `aria-label` / `sr-only` live region | `setAccessibleName(...)` / `QAccessibleAnnouncementEvent` |
+| `aria-label` / `sr-only` live region | `setAccessibleName(...)` / `detail::announce(*this, text)` |
+| `role` / `aria-expanded` / `aria-current` | `detail::setAccess(widget, detail::Access::...)` (internal header `src/accessibility.hpp`), set before the text. The `gallery_accessibility` test checks every demo for names, roles and keyboard traps |
 | Plain user/code text | Always `Qt::PlainText` on `QLabel` to avoid HTML injection |
 
 ## Compiler Boundary: `ftlc` vs Qt6

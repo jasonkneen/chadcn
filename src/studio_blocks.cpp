@@ -9,6 +9,7 @@
 #include <shadcn/werk_changes.hpp>
 #include <shadcn/werk_controls.hpp>
 #include <shadcn/werk_icons.hpp>
+#include "accessibility.hpp"
 #include "focus_ring.hpp"
 
 #include <QClipboard>
@@ -407,6 +408,7 @@ AIChatBar::AIChatBar(QWidget* parent) : QWidget(parent), picker_(new Popover(thi
     auto* list = box(queued_, 4, 10);
     fold_ = action(list, "Queued", "chevron-down");
     fold_->setCheckable(true);
+    detail::setAccess(*fold_, detail::Access::Fold);
     queueRows_ = box(nullptr);
     list->addLayout(queueRows_);
     connect(fold_, &Button::toggled, this, &AIChatBar::refreshQueue);
@@ -661,6 +663,7 @@ void AIChatBar::refreshQueue() {
     queued_->setVisible(!queue_.isEmpty());
     fold_->setIcon(werkIcon(fold_->isChecked() ? "chevron-right" : "chevron-down"));
     fold_->setText(QString("Queued   %1").arg(queue_.size()));
+    fold_->setAccessibleName(QString("Queued %1").arg(queue_.size()));
     if (fold_->isChecked()) return;
     for (qsizetype i = 0; i < queue_.size(); ++i) {
         auto* row = new QWidget(queued_);
@@ -712,6 +715,7 @@ AITodoList::AITodoList(QWidget* parent) : QWidget(parent) {
     column->addLayout(head);
     toggle_ = action(head, "Tasks", "chevron-down");
     toggle_->setCheckable(true);
+    detail::setAccess(*toggle_, detail::Access::Fold);
     connect(toggle_, &Button::toggled, this, &AITodoList::setFolded);
     head->addStretch();
     usage_ = action(head, "Usage");

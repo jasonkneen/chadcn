@@ -25,6 +25,7 @@
 #include <limits>
 #include <numbers>
 #include <shadcn/data.hpp>
+#include "accessibility.hpp"
 #include "focus_ring.hpp"
 #include "kept_colour.hpp"
 #include "glyphs.hpp"
@@ -141,6 +142,10 @@ void NativeSelect::setInvalid(bool invalid) {
 QSize NativeSelect::sizeHint() const {
     auto size = QComboBox::sizeHint();
     return {std::max(100, size.width() + 12), std::max(32, fontMetrics().height() + 10)};
+}
+void NativeSelect::showPopup() {
+    view()->setAccessibleName(accessibleName());
+    QComboBox::showPopup();
 }
 void NativeSelect::refreshTheme() {
     auto p = palette();
@@ -265,6 +270,8 @@ Combobox::Combobox(QWidget* parent) : Select(parent) {
     completer()->setCompletionMode(QCompleter::PopupCompletion);
     completer()->setCaseSensitivity(Qt::CaseInsensitive);
     completer()->setFilterMode(Qt::MatchContains);
+    completer()->popup()->setAccessibleName(tr("Suggestions"));
+    detail::announceCurrent(*completer()->popup());
 }
 void Combobox::clearFieldFill() {
     auto p = lineEdit()->palette();
@@ -331,6 +338,7 @@ Command::Command(QWidget* parent)
     list_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
     list_->setAccessibleName(tr("Commands"));
     list_->setItemDelegate(new CommandDelegate(list_));
+    detail::announceCurrent(*list_);
     empty_->setTextFormat(Qt::PlainText);
     list_->setFocusPolicy(Qt::ClickFocus);  // the arrow keys reach it from the search field
     list_->setMouseTracking(true);
@@ -420,6 +428,7 @@ void Command::filter(const QString& text) {
     if (group)
         group->setHidden(!groupVisible);
     list_->setCurrentItem(first);
+    if (!first && empty_->isHidden()) detail::announce(*search_, empty_->text());
     empty_->setVisible(!first);
     list_->setVisible(first != nullptr);
 }
@@ -473,7 +482,11 @@ Calendar::Calendar(QWidget* parent) : QCalendarWidget(parent) {
     setGridVisible(false);
     setFirstDayOfWeek(locale().firstDayOfWeek());
     setMinimumSize(252, 252);
-    if (auto* days = findChild<QTableView*>()) new detail::FocusRing(*days);
+    setAccessibleName(tr("Calendar"));
+    if (auto* days = findChild<QTableView*>()) {
+        days->setAccessibleName(tr("Days"));
+        new detail::FocusRing(*days);
+    }
     connect(this, &QCalendarWidget::clicked, this, &Calendar::choose);
     refreshTheme();
 }
@@ -707,6 +720,7 @@ void Field::setDescription(const QString& text) {
         control_->setAccessibleDescription(text);
 }
 void Field::setError(const QString& text) {
+    if (error_->text() != text && !text.isEmpty()) detail::announce(*this, tr("%1: %2").arg(label_->text(), text));
     error_->setText(text);
     error_->setVisible(!text.isEmpty());
     if (control_) {
@@ -886,6 +900,8 @@ void InputOTP::mouseMoveEvent(QMouseEvent* event) {
 
 Table::Table(QWidget* parent) : QTableView(parent) {
     new detail::FocusRing(*this);
+    // The arrow keys go from cell to cell. Tab would too, round and round without an end.
+    setTabKeyNavigation(false);
     setShowGrid(false);
     setFrameShape(QFrame::NoFrame);
     setSelectionBehavior(QAbstractItemView::SelectRows);
@@ -1109,6 +1125,7 @@ Chart::Chart(QWidget* parent)
     : QWidget(parent), animation_(new QVariantAnimation(this)), tooltip_(new QLabel(this)) {
     setMouseTracking(true);
     setMinimumSize(160, 120);
+    detail::setAccess(*this, detail::Access::Group);
     setAccessibleName(tr("Chart"));
     tooltip_->setTextFormat(Qt::PlainText);
     tooltip_->setAttribute(Qt::WA_TransparentForMouseEvents);
@@ -1444,6 +1461,7 @@ constexpr qint64 kHeatmapMaxWeeks = (QWIDGETSIZE_MAX - 28) / 15;
 Heatmap::Heatmap(QWidget* parent) : QWidget(parent) {
     setFocusPolicy(Qt::StrongFocus);
     setMouseTracking(true);
+    detail::setAccess(*this, detail::Access::Group);
     setAccessibleName(tr("Activity heatmap"));
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     // The grid paints its own cells and its own selection ring, so the platform
@@ -1632,6 +1650,7 @@ void Heatmap::setSelectedCell(QPoint cell) {
     if (selected_ == cell) return;
     selected_ = cell;
     announceSelection();
+    if (hasFocus()) detail::announce(*this, accessibleDescription());
     update();
     if (const auto* entry = cellAt(cell))
         emit selectionChanged(entry->date, entry->value);

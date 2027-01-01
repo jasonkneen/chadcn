@@ -85,7 +85,7 @@ protected:
 private:
     void refreshStyles();
     QLabel* makeLabel(const QString& text, int pixelSize, QFont::Weight weight, Role role,
-                      bool wrap = true);
+                      bool wrap = true, int headingLevel = 0);
 
     struct Entry {
         QPointer<QLabel> label;

@@ -90,13 +90,19 @@ public:
         fontSize(this, 11, QFont::Medium);
         setSizePolicy(compact ? QSizePolicy::Fixed : QSizePolicy::Ignored, QSizePolicy::Fixed);
     }
+    void setCurrent(bool current) {
+        if (current_ == current) return;
+        current_ = current;
+        setAccessibleDescription(current ? tr("Current section") : QString());
+        update();
+    }
     QSize sizeHint() const override { return {fontMetrics().horizontalAdvance(text()) + 18, 24}; }
     QSize minimumSizeHint() const override { return {0, 24}; }
 protected:
     void paintEvent(QPaintEvent*) override {
         QPainter p(this);
         p.setRenderHint(QPainter::Antialiasing);
-        const bool hot = isChecked() || underMouse() || hasFocus();
+        const bool hot = current_ || underMouse() || hasFocus();
         if (hot) {
             p.setPen(Qt::NoPen);
             p.setBrush(palette().alternateBase());
@@ -112,6 +118,7 @@ protected:
         p.drawText(box, Qt::AlignLeading | Qt::AlignVCenter, fontMetrics().elidedText(text(), Qt::ElideRight, box.width()));
     }
 private:
+    bool current_ = false;
     int level_;
     bool compact_;
 };
@@ -254,11 +261,7 @@ private:
             for (int i = 0; i < links_.size(); ++i)
                 if (sourceHeading(i) <= source->textCursor().blockNumber()) active = i;
         }
-        for (int i = 0; i < links_.size(); ++i) {
-            auto* link = links_[i];
-            link->setCheckable(true);
-            link->setChecked(i == active);
-        }
+        for (int i = 0; i < links_.size(); ++i) links_[i]->setCurrent(i == active);
     }
     QBoxLayout* box_;
     Separator* divider_ = nullptr;

@@ -146,7 +146,6 @@ QWidget* shell(QWidget* parent) {
     auto& refresh = header->addAction("Fetch another change", werkIcon("retry"));
     main->addWidget(header);
     auto* summary = new QWidget(page);
-    summary->setFocusPolicy(Qt::TabFocus);
     auto* stack = new QVBoxLayout(summary);
     stack->setContentsMargins(8, 20, 8, 20);
     stack->setSpacing(0);

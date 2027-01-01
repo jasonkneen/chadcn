@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Design source: shadcn-ui/ui @ 98a1fe67b439324ddc857f47fbdce056600a4329.
 #include <shadcn/widgets.hpp>
+#include "accessibility.hpp"
 #include "animation_repaint.hpp"
 #include "button_surface.hpp"
 #include "focus_ring.hpp"
@@ -27,7 +28,9 @@
 #include <QPainterPath>
 #include <QStyleFactory>
 #include <QStyleOption>
+#include <QToolButton>
 #include <QToolTip>
+#include <QAction>
 #include <QThread>
 #include <QVariantAnimation>
 #include <QVBoxLayout>
@@ -260,6 +263,7 @@ static QPalette themedPalette(QPalette palette, const Theme& theme) {
 void install(QWidget& root, Theme theme, MotionPolicy motion, int fontPixels) {
     if (QThread::currentThread() != root.thread())
         throw std::logic_error("shadcn::install must run on the GUI thread");
+    detail::registerAccessibility();
     auto* previous = root.findChild<Style*>("shadcnScopedStyle", Qt::FindDirectChildrenOnly);
     auto* style = new Style(theme, motion);
     style->setObjectName("shadcnScopedStyle");
@@ -285,6 +289,7 @@ void install(QWidget& root, Theme theme, MotionPolicy motion, int fontPixels) {
 void install(QApplication& app, Theme theme, MotionPolicy motion, int fontPixels) {
     if (QThread::currentThread() != app.thread())
         throw std::logic_error("shadcn::install must run on the GUI thread");
+    detail::registerAccessibility();
     const auto palette = themedPalette(app.palette(), theme);
     app.setStyle(new Style(std::move(theme), motion));
     app.setPalette(palette);
@@ -307,7 +312,10 @@ void install(QApplication& app, Theme theme, MotionPolicy motion, int fontPixels
 }
 
 Button::Button(const QString& text, QWidget* parent)
-    : QPushButton(text, parent), hover_(new QVariantAnimation(this)) {
+    : QPushButton(parent), hover_(new QVariantAnimation(this)) {
+    // The text comes after this is a Button, so that Qt does not take it for a plain one.
+    detail::registerAccessibility();
+    setText(text);
     setFocusPolicy(Qt::StrongFocus);
     setAttribute(Qt::WA_Hover);
     setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
@@ -563,6 +571,15 @@ bool Input::eventFilter(QObject* object, QEvent* event) {
     if (object == this
         && (event->type() == QEvent::Show || event->type() == QEvent::FocusIn))
         refreshAccessibleName();
+    if (object == this && event->type() == QEvent::ChildPolished) {
+        // Qt leaves the button that clears the field unnamed, and makes one of an icon too.
+        auto* part = qobject_cast<QToolButton*>(static_cast<QChildEvent*>(event)->child());
+        if (part && part->accessibleName().isEmpty()) {
+            const auto* action = part->defaultAction();
+            if (action && action->objectName() == QLatin1String("_q_qlineeditclearaction")) part->setAccessibleName(tr("Clear"));
+            else if (!action || action->text().isEmpty()) detail::setAccess(*part, detail::Access::Hidden);
+        }
+    }
     return QLineEdit::eventFilter(object, event);
 }
 void Input::refreshAccessibleName() {
@@ -600,6 +617,7 @@ void Input::setInvalid(bool invalid) {
     setInvalidProperty(*this, invalid);
 }
 void Input::setError(const QString& message) {
+    detail::announceError(*this, message);
     setInvalid(!message.isEmpty());
     setAccessibleDescription(message);
     QAccessibleEvent event(this, QAccessible::DescriptionChanged);
@@ -744,6 +762,7 @@ void Checkbox::paintEvent(QPaintEvent*) {
 }
 
 Switch::Switch(QWidget* parent) : QCheckBox(parent), transition_(new QVariantAnimation(this)) {
+    detail::registerAccessibility();
     setFocusPolicy(Qt::StrongFocus);
     setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     setTristate(false);

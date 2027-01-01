@@ -25,6 +25,7 @@ class NativeSelect : public QComboBox {
     void setInvalid(bool invalid);
     [[nodiscard]] bool isInvalid() const { return invalid_; }
     QSize sizeHint() const override;
+    void showPopup() override;
 
   protected:
     void paintEvent(QPaintEvent*) override;

@@ -29,9 +29,18 @@
         --paper: #20201f;
         --muted: #c4c4bd;
         --orange: #ff7046;
+        --orange-text: #ff7046;
       }
       .brand svg {
         fill: currentColor;
+      }
+      h1 {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: 0;
+        overflow: hidden;
+        clip-path: inset(50%);
       }
       header {
         flex: none;
@@ -182,6 +191,7 @@
       </div>
     </header>
     <main class="stage">
+      <h1>Component gallery</h1>
       <div id="gallery"></div>
       <div id="status" role="status">
         <img src="layers.svg" alt="" />

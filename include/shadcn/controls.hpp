@@ -226,6 +226,7 @@ public:
 protected:
     void paintEvent(QPaintEvent*) override;
     void changeEvent(QEvent*) override;
+    void showEvent(QShowEvent*) override;
 private:
     void updatePalette();
     AlertVariant variant_ = AlertVariant::Default;

@@ -4,6 +4,7 @@
 :root {
   --line: #deded9;
   --orange: #f44d20;
+  --orange-text: #c93a12; /* 4.5:1 for small text */
   --ink: #191917;
   scroll-padding-top: 22px;
 }
@@ -58,7 +59,7 @@ nav,
 }
 nav a:hover,
 footer a:hover {
-  color: var(--orange);
+  color: var(--orange-text);
 }
 .launch,
 .actions a {

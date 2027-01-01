@@ -4,6 +4,7 @@
 #include <shadcn/werk_icons.hpp>
 #include <shadcn/werk_tasks.hpp>
 
+#include "accessibility.hpp"
 #include "focus_ring.hpp"
 #include "kept_colour.hpp"
 
@@ -165,6 +166,7 @@ TaskCard::TaskCard(const WerkTask& task, QWidget* parent)
       remove_(closeButton(this, tr("Remove from board"))), back_(button(this, tr("Back"), Variant::Ghost)),
       next_(button(this, {}, Variant::Outline)) {
     setFocusPolicy(Qt::StrongFocus);
+    detail::setAccess(*this, detail::Access::Group);
     setCursor(Qt::OpenHandCursor);
     setAttribute(Qt::WA_Hover);
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
@@ -564,6 +566,7 @@ void KanbanBoard::insert(const WerkTask& task, int column) {
     auto& dest = columns_[column];
     auto* item = new TaskCard(dest.panel);
     item->board_ = this;
+    detail::setAccess(*item, detail::Access::Button); // the board hides the buttons inside it
     WerkTask normalized = task;
     normalized.stageId = dest.stage.id;
     item->present(normalized, column > 0, column + 1 < columns_.size());
@@ -1806,6 +1809,7 @@ OnboardingStepper::OnboardingStepper(WerkTaskLayout mode, QWidget* parent)
       apps_(new CheckList(pages_, tr("Apps to connect"))), imports_(new CheckList(pages_, tr("Sources to import"))),
       back_(button(this, tr("Back"), Variant::Outline)), skip_(button(this, tr("Skip"), Variant::Ghost)),
       next_(button(this, tr("Next"))) {
+    detail::setAccess(*this, detail::Access::Group);
     setAccessibleName(tr("Welcome and setup"));
     setFocusPolicy(Qt::StrongFocus);
     new detail::FocusRing(*this);

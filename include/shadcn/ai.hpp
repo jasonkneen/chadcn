@@ -827,6 +827,8 @@ private:
         QueuedMessage message;
         QWidget* widget;
         Button* send;
+        Button* edit;
+        Button* remove;
     };
     void insert(int index, const QueuedMessage& message);
     [[nodiscard]] int indexOf(const QWidget* row) const;
@@ -1022,6 +1024,7 @@ signals:
 protected:
     void paintEvent(QPaintEvent* event) override;
     void changeEvent(QEvent* event) override;
+    void showEvent(QShowEvent* event) override;
 
 private:
     void updateStateUi();
@@ -1458,6 +1461,7 @@ private:
     ModelSelector* modelSelector_;
     ContextUsage* contextUsage_;
     ai::ChatStatus status_ = ai::ChatStatus::Ready;
+    QPointer<AssistantMessage> reply_; ///< The one being written, read out when it is complete.
     int messageCount_ = 0;
 };
 

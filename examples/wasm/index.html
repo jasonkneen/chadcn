@@ -43,7 +43,7 @@
 <section id="install"><div class="wrap">
   <h2>Get started</h2>
   <p>From the source checkout, build the desktop gallery with a C++23 compiler, Qt 6.8+ Widgets, CMake 3.25+ and Ninja.</p>
-  <pre><code>cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+  <pre tabindex="0" role="region" aria-label="Build commands"><code>cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 ./build/shadcn_gallery</code></pre>
   <p>Run <code>bash tools/build-sdk.sh native</code> to install the SDK locally. Link <code>shadcn::widgets</code> in your CMake project.</p>

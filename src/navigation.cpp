@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Design source: shadcn-ui/ui radix-nova wrappers and style-nova.css.
 #include <shadcn/navigation.hpp>
+#include "accessibility.hpp"
 #include "focus_ring.hpp"
 #include "scrollbar_style.hpp"
 
@@ -268,12 +269,13 @@ void DirectionProvider::setDirection(Direction direction) {
 QVBoxLayout& DirectionProvider::content() { return *content_; }
 
 AccordionItem::AccordionItem(const QString& title, QWidget* parent)
-    : QWidget(parent), trigger_(new QPushButton(title, this)), contentHost_(new QWidget(this)),
+    : QWidget(parent), trigger_(new QPushButton(this)), contentHost_(new QWidget(this)),
       content_(new QVBoxLayout(contentHost_)), animation_(new QVariantAnimation(this)) {
     auto* outer = new QVBoxLayout(this);
     outer->setContentsMargins(0, 0, 0, 0);
     outer->setSpacing(0);
-    trigger_->setProperty("shadcnAccordionTitle", title);
+    detail::setAccess(*trigger_, detail::Access::Disclosure);
+    setTitle(title);
     trigger_->setCheckable(true);
     trigger_->setFocusPolicy(Qt::StrongFocus);
     trigger_->setProperty("shadcnRadius", 8);
@@ -479,11 +481,13 @@ void Accordion::onItemChanged(AccordionItem& changed, bool expanded) {
 }
 
 Collapsible::Collapsible(const QString& title, QWidget* parent)
-    : QWidget(parent), trigger_(new QPushButton(title, this)), contentHost_(new QWidget(this)),
+    : QWidget(parent), trigger_(new QPushButton(this)), contentHost_(new QWidget(this)),
       content_(new QVBoxLayout(contentHost_)), animation_(new QVariantAnimation(this)) {
     auto* outer = new QVBoxLayout(this);
     outer->setContentsMargins(0, 0, 0, 0);
     outer->setSpacing(0);
+    detail::setAccess(*trigger_, detail::Access::Disclosure);
+    trigger_->setText(title);
     trigger_->setCheckable(true);
     trigger_->setFocusPolicy(Qt::StrongFocus);
     styleTrigger(*trigger_, *this);
@@ -551,6 +555,7 @@ Tabs::Tabs(Qt::Orientation orientation, QWidget* parent)
     listHost_->setSizePolicy(orientation == Qt::Horizontal ? QSizePolicy::Preferred : QSizePolicy::Fixed,
                              orientation == Qt::Horizontal ? QSizePolicy::Fixed : QSizePolicy::Preferred);
     stack_->setFrameStyle(QFrame::NoFrame);
+    detail::setAccess(*listHost_, detail::Access::TabList);
     outer->addWidget(listHost_);
     outer->addWidget(stack_, 1);
     restyle();
@@ -579,7 +584,9 @@ void Tabs::setListVariant(TabsListVariant variant) {
 }
 
 QPushButton& Tabs::addTab(const QString& value, const QString& label) {
-    auto* button = new QPushButton(label, listHost_);
+    auto* button = new QPushButton(listHost_);
+    detail::setAccess(*button, detail::Access::Tab);
+    button->setText(label);
     button->setCheckable(true);
     button->setFocusPolicy(Qt::StrongFocus);
     button->setProperty("shadcnTabValue", value);
@@ -599,6 +606,7 @@ QPushButton& Tabs::addTab(const QString& value, const QString& label) {
     button->installEventFilter(this);
     restyle();
     if (current_ < 0) select(0, false);
+    updateTabStop();
     return *button;
 }
 
@@ -691,8 +699,19 @@ void Tabs::select(int index, bool focus) {
         if (entries_.at(i).button) entries_.at(i).button->setChecked(i == current_);
     }
     if (entries_.at(current_).content) stack_->setCurrentWidget(entries_.at(current_).content);
+    updateTabStop();
     if (focus && entries_.at(current_).button) entries_.at(current_).button->setFocus(Qt::TabFocusReason);
     if (previousValue != currentValue()) emit currentChanged(currentValue());
+}
+
+// Tab goes to the current tab and on into its content. The arrow keys go to the others.
+void Tabs::updateTabStop() {
+    const auto usable = [this](int i) { return entries_.at(i).button && entries_.at(i).button->isEnabled(); };
+    int stop = std::max(current_, 0);
+    if (stop < static_cast<int>(entries_.size()) && !usable(stop))
+        for (stop = 0; stop < static_cast<int>(entries_.size()) && !usable(stop);) ++stop;
+    for (int i = 0; i < static_cast<int>(entries_.size()); ++i)
+        if (auto* button = entries_.at(i).button.data()) button->setFocusPolicy(i == stop ? Qt::StrongFocus : Qt::ClickFocus);
 }
 
 int Tabs::indexFor(const QString& value) const {
@@ -752,6 +771,7 @@ void Tabs::restyle() {
 }
 
 bool Tabs::eventFilter(QObject* watched, QEvent* event) {
+    if (event->type() == QEvent::EnabledChange) updateTabStop();
     if (event->type() == QEvent::KeyPress) {
         auto* button = qobject_cast<QPushButton*>(watched);
         if (button) {
@@ -806,6 +826,8 @@ ScrollArea::ScrollArea(QWidget* parent) : QScrollArea(parent) {
     setFrameStyle(QFrame::NoFrame);
     setWidgetResizable(true);
     setFocusPolicy(Qt::StrongFocus);
+    detail::setAccess(*this, detail::Access::Group);
+    setAccessibleName(tr("Scroll area"));
     new detail::FocusRing(*this);
     detail::refreshScrollBars(*this);
     observeTheme(*this, [this] { detail::refreshScrollBars(*this); });
@@ -1049,7 +1071,9 @@ QString sidebarMenuButtonSheet(const QWidget* rail, SidebarMenuVariant variant) 
 /// Builds one menu button, in the navigation or in the footer.
 QPushButton& sidebarMenuButton(const QWidget* rail, QVBoxLayout* into, const QString& text, bool active,
                                SidebarMenuVariant variant, SidebarMenuSize size) {
-    auto* button = new QPushButton(text, const_cast<QWidget*>(rail));
+    auto* button = new QPushButton(const_cast<QWidget*>(rail));
+    detail::setAccess(*button, detail::Access::Current);
+    button->setText(text);
     button->setCheckable(true);
     button->setChecked(active);
     button->setFocusPolicy(Qt::StrongFocus);
@@ -1216,6 +1240,8 @@ NavigationMenu::NavigationMenu(QWidget* parent)
     : QFrame(parent), list_(new QHBoxLayout(this)),
       popup_(new QFrame(this, Qt::Popup | Qt::FramelessWindowHint)),
       popupLayout_(new QVBoxLayout(popup_)) {
+    detail::setAccess(*this, detail::Access::Group);
+    setAccessibleName(tr("Main"));
     list_->setContentsMargins(0, 0, 0, 0);
     list_->setSpacing(2);
     popupLayout_->setContentsMargins(8, 8, 8, 8);
@@ -1329,7 +1355,10 @@ void NavigationMenu::choose(int index) {
             if (item.content) item.content->hide();
     }
     for (int i = 0; i < static_cast<int>(entries_.size()); ++i)
-        if (entries_.at(i).button) entries_.at(i).button->setChecked(i == current_);
+        if (entries_.at(i).button) {
+            entries_.at(i).button->setChecked(i == current_);
+            if (!entries_.at(i).menu) entries_.at(i).button->setAccessibleDescription(i == current_ ? tr("Current page") : QString());
+        }
     emit currentChanged(currentValue());
 }
 
@@ -1495,6 +1524,8 @@ Carousel::Carousel(Qt::Orientation orientation, QWidget* parent)
     auto* outer = new QBoxLayout(orientation == Qt::Horizontal ? QBoxLayout::LeftToRight
                                                                 : QBoxLayout::TopToBottom,
                                  this);
+    detail::setAccess(*this, detail::Access::Group);
+    setAccessibleName(tr("Carousel"));
     outer->setContentsMargins(0, 0, 0, 0);
     outer->setSpacing(8);
     previous_->setVariant(Variant::Outline);
@@ -1523,6 +1554,7 @@ Carousel::Carousel(Qt::Orientation orientation, QWidget* parent)
     connect(stack_, &QStackedWidget::currentChanged, this, [this](int index) {
         current_ = index;
         updateButtons();
+        if (index >= 0) detail::announce(*this, tr("Slide %1 of %2").arg(index + 1).arg(stack_->count()));
         emit currentChanged(index);
     });
     updateButtons();
@@ -1611,6 +1643,8 @@ void Carousel::keyPressEvent(QKeyEvent* event) {
 }
 
 Pagination::Pagination(QWidget* parent) : QFrame(parent), layout_(new QHBoxLayout(this)) {
+    detail::setAccess(*this, detail::Access::Group);
+    setAccessibleName(tr("Pagination"));
     layout_->setContentsMargins(0, 0, 0, 0);
     layout_->setSpacing(3);
     previousText_ = tr("Previous");
@@ -1653,16 +1687,25 @@ void Pagination::setNextText(const QString& text) {
 }
 
 void Pagination::rebuild() {
+    // The button in use may be one of these, so they stay until there is another to take over.
+    QWidgetList replaced;
     while (layout_->count() > 0) {
         auto* item = layout_->takeAt(0);
-        if (auto* widget = item->widget()) { widget->hide(); widget->deleteLater(); }
+        if (auto* widget = item->widget()) replaced << widget;
         delete item;
     }
-    const auto addPage = [this](int page) {
+    auto* held = window()->focusWidget();
+    if (!replaced.contains(held)) held = nullptr;
+    Button* current = nullptr;
+    const auto addPage = [this, &current](int page) {
         auto* button = new Button(QString::number(page), this);
         button->setButtonSize(ButtonSize::IconSm);
         button->setVariant(page == currentPage_ ? Variant::Outline : Variant::Ghost);
         button->setAccessibleName(tr("Go to page %1").arg(page));
+        if (page == currentPage_) {
+            button->setAccessibleDescription(tr("Current page"));
+            current = button;
+        }
         connect(button, &Button::clicked, this, [this, page] { setCurrentPage(page); });
         layout_->addWidget(button);
     };
@@ -1700,6 +1743,18 @@ void Pagination::rebuild() {
     next->setAccessibleName(tr("Go to next page"));
     connect(next, &Button::clicked, this, [this] { setCurrentPage(currentPage_ + 1); });
     layout_->addWidget(next);
+    if (held) {
+        auto* successor = held->accessibleName() == previous->accessibleName() && previous->isEnabled() ? previous
+                          : held->accessibleName() == next->accessibleName() && next->isEnabled()       ? next
+                                                                                                        : current;
+        successor->show();
+        successor->setFocus();
+    }
+    for (auto* widget : std::as_const(replaced)) {
+        widget->hide();
+        widget->deleteLater();
+    }
+    detail::tabInLayoutOrder(*this);
 }
 
 } // namespace shadcn

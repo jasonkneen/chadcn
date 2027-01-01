@@ -48,7 +48,7 @@ public:
     QSize sizeHint() const override {
         auto size = Toggle::sizeHint();
         size.rwidth() -= 6; // six pixels of inline padding plus the border
-        return size;
+        return size.expandedTo({24, 24});
     }
 };
 Toggle* option(QWidget* host, const QString& label, const QString& name) {

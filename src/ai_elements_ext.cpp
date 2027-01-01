@@ -3,6 +3,7 @@
 // vercel/ai-elements @ 3f8282d (remaining 24 element source files).
 #include <shadcn/ai_elements_ext.hpp>
 
+#include "accessibility.hpp"
 #include "animation_repaint.hpp"
 #include "focus_ring.hpp"
 #ifdef SHADCN_GPU_HOOKS
@@ -208,9 +209,11 @@ Typography::Typography(QWidget* parent)
 }
 
 QLabel* Typography::makeLabel(const QString& text, int pixelSize, QFont::Weight weight,
-                              Role role, bool wrap) {
-    auto* label = new QLabel(text, this);
+                              Role role, bool wrap, int headingLevel) {
+    auto* label = new QLabel(this);
+    if (headingLevel) detail::setHeading(*label, headingLevel); // before there is a name to report
     label->setTextFormat(Qt::PlainText);
+    label->setText(text);
     label->setWordWrap(wrap);
     auto f = font();
     f.setPixelSize(pixelSize);
@@ -223,16 +226,16 @@ QLabel* Typography::makeLabel(const QString& text, int pixelSize, QFont::Weight 
 }
 
 QLabel& Typography::addH1(const QString& text) {
-    return *makeLabel(text, 32, QFont::ExtraBold, Role::Foreground);
+    return *makeLabel(text, 32, QFont::ExtraBold, Role::Foreground, true, 1);
 }
 QLabel& Typography::addH2(const QString& text) {
-    return *makeLabel(text, 24, QFont::DemiBold, Role::Foreground);
+    return *makeLabel(text, 24, QFont::DemiBold, Role::Foreground, true, 2);
 }
 QLabel& Typography::addH3(const QString& text) {
-    return *makeLabel(text, 20, QFont::DemiBold, Role::Foreground);
+    return *makeLabel(text, 20, QFont::DemiBold, Role::Foreground, true, 3);
 }
 QLabel& Typography::addH4(const QString& text) {
-    return *makeLabel(text, 16, QFont::DemiBold, Role::Foreground);
+    return *makeLabel(text, 16, QFont::DemiBold, Role::Foreground, true, 4);
 }
 QLabel& Typography::addParagraph(const QString& text) {
     return *makeLabel(text, 14, QFont::Normal, Role::Foreground);
@@ -783,6 +786,7 @@ void GeneratedImage::setLoading(bool loading) {
 void GeneratedImage::setPrompt(const QString& prompt) {
     promptLabel_->setText(prompt);
     promptLabel_->setVisible(!prompt.isEmpty());
+    imageLabel_->setAccessibleName(prompt);
 }
 
 void GeneratedImage::paintEvent(QPaintEvent*) {
@@ -1851,6 +1855,8 @@ WebPreview::WebPreview(QWidget* parent)
     reload->setVariant(Variant::Outline);
     reload->setButtonSize(ButtonSize::Xs);
     urlInput_->setPlaceholderText(QStringLiteral("https://..."));
+    urlInput_->setAccessibleName(tr("Address"));
+    browser_->setAccessibleName(tr("Preview"));
     auto* desk = new Button(QStringLiteral("Desktop"), bar);
     desk->setVariant(Variant::Ghost);
     desk->setButtonSize(ButtonSize::Xs);

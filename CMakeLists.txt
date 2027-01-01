@@ -73,9 +73,12 @@ if(SHADCN_BUILD_WIDGETS)
         endif()
     endforeach()
     set(base_sources src/widgets.cpp src/overlays.cpp src/controls.cpp src/data.cpp
-        src/navigation.cpp src/rows.cpp src/werk_icons.cpp src/werk_bot_icons.cpp
+        src/navigation.cpp src/rows.cpp src/accessibility.cpp src/werk_icons.cpp src/werk_bot_icons.cpp
         include/shadcn/widgets.hpp include/shadcn/overlays.hpp include/shadcn/controls.hpp
         include/shadcn/data.hpp include/shadcn/navigation.hpp include/shadcn/rows.hpp assets/fonts/fonts.qrc)
+    if(EMSCRIPTEN)
+        list(APPEND base_sources src/accessibility_web.cpp)
+    endif()
     set(canvas_sources src/canvas.cpp src/canvas_graph.cpp src/canvas_nodes.cpp src/canvas_edges.cpp
         include/shadcn/canvas.hpp include/shadcn/sketch_canvas.hpp src/sketch_canvas.cpp)
     list(APPEND ai_sources src/ai_primitives.cpp src/ai_elements.cpp src/ai_elements_ext.cpp
@@ -217,7 +220,7 @@ if(SHADCN_BUILD_TESTS)
     add_test(NAME core COMMAND shadcn_core_test)
     if(SHADCN_BUILD_WIDGETS)
         find_package(Qt6 6.8 REQUIRED COMPONENTS Test)
-        foreach(group IN ITEMS widgets overlays controls data navigation feedback rows sidebar rail_item tabs_list ai ai_elements_ext inline_artifact canvas canvas_graph ${werk_groups} ${collection_groups})
+        foreach(group IN ITEMS accessibility widgets overlays controls data navigation feedback rows sidebar rail_item tabs_list ai ai_elements_ext inline_artifact canvas canvas_graph ${werk_groups} ${collection_groups})
             add_executable(shadcn_${group}_test tests/${group}_test.cpp)
             set_target_properties(shadcn_${group}_test PROPERTIES AUTOMOC ON)
             shadcn_target(shadcn_${group}_test)
@@ -225,6 +228,17 @@ if(SHADCN_BUILD_TESTS)
             target_link_libraries(shadcn_${group}_test PRIVATE shadcn::widgets Qt6::Test)
             set_tests_properties(${group} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
         endforeach()
+        if(TARGET shadcn_gallery)
+            add_executable(shadcn_gallery_accessibility_test tests/gallery_accessibility_test.cpp
+                $<FILTER:$<TARGET_OBJECTS:shadcn_gallery>,EXCLUDE,/main\\.cpp>)
+            set_target_properties(shadcn_gallery_accessibility_test PROPERTIES AUTOMOC ON)
+            shadcn_target(shadcn_gallery_accessibility_test)
+            target_link_libraries(shadcn_gallery_accessibility_test PRIVATE
+                shadcn::widgets Qt6::Network Qt6::Test $<$<BOOL:${SHADCN_BUILD_MEDIA}>:shadcn::media>
+                $<$<BOOL:${SHADCN_BUILD_GPU}>:shadcn::gpu>)
+            add_test(NAME gallery_accessibility COMMAND shadcn_gallery_accessibility_test)
+            set_tests_properties(gallery_accessibility PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+        endif()
         if(SHADCN_BUILD_MEDIA)
             # The media cases decode real frames, so they need a fixture. Generate it once at
             # configure time when ffmpeg is present; otherwise the suite reports the gap

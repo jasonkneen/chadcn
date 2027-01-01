@@ -71,6 +71,13 @@ function stop(message) {
 }
 
 const route = () => location.hash.slice(1) || "apps";
+
+// The page has nothing after the gallery, so going forward starts again from its first link.
+function leaveGallery(forward) {
+  const stops = [...document.querySelectorAll("header a, header select")].filter(stop => stop.offsetWidth);
+  stops.at(forward ? 0 : -1).focus();
+}
+
 async function start() {
   await Promise.all([script("qtloader.js"), script("shadcn_gallery.js")]);
   const args = ["--page", route()];
@@ -80,7 +87,7 @@ async function start() {
     locateFile: name => new URL(name, dist).href,
     serviceRequest: services.request,
     releaseRequest: services.release,
-    loadDocument, removeDocument, positionDocument,
+    loadDocument, removeDocument, positionDocument, leaveGallery,
     routeChanged(slug, page) {
       picker.value = "#" + page;
       for (const link of categories) {

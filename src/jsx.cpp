@@ -320,7 +320,8 @@ private:
             out += QTextDocumentFragment::fromHtml(QStringLiteral("<pre>%1</pre>").arg(match.captured())).toPlainText();
             from = match.capturedEnd();
         }
-        return out + QStringView(raw).mid(from);
+        out += QStringView(raw).mid(from);
+        return out;
     }
 
     static bool isHandler(const QString& attribute) { return attribute.size() > 2 && attribute.startsWith(QLatin1String("on"), Qt::CaseInsensitive); }

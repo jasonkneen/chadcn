@@ -4,6 +4,7 @@
 #include <shadcn/navigation.hpp>
 #include <shadcn/werk_icons.hpp>
 
+#include "accessibility.hpp"
 #include "animation_repaint.hpp"
 #include "canvas_paint.hpp"
 #ifdef SHADCN_GPU_HOOKS
@@ -58,6 +59,7 @@ class NodeBody final : public QGraphicsView {
 public:
     NodeBody(Canvas* canvas, const QString& id, QWidget* body, bool custom)
         : QGraphicsView(canvas), direct(custom), canvas_(canvas), id_(id), body_(body) {
+        detail::setAccess(*this, detail::Access::Group);
         setScene(new QGraphicsScene(this));
         setFrameShape(QFrame::NoFrame);
         setAlignment(Qt::AlignLeft | Qt::AlignTop);
@@ -67,9 +69,28 @@ public:
         setBackgroundBrush(Qt::NoBrush);
         setAutoFillBackground(false);
         viewport()->setAutoFillBackground(false);
-        setFocusPolicy(Qt::ClickFocus);
-        proxy_ = scene()->addWidget(body);
-        setAccessibleName(body->accessibleName());
+        const auto parts = body->findChildren<QWidget*>();
+        const auto reachable = [](const QWidget* part) { return part->focusPolicy() & Qt::TabFocus; };
+        // Qt makes the viewport a stop that passes the focus straight back, so Tab would never leave.
+        // This sets the policy of the view too, so it goes first.
+        viewport()->setFocusPolicy(Qt::NoFocus);
+        setFocusPolicy(reachable(body) || std::ranges::any_of(parts, reachable) ? Qt::StrongFocus : Qt::ClickFocus);
+        // Nodes arrive after the rest of the window. Tab still goes on from the canvas to them.
+        QWidget* last = canvas;
+        for (auto* next = last; next != this && (next == canvas || canvas->isAncestorOf(next)); next = next->nextInFocusChain())
+            if (next->focusPolicy() & Qt::TabFocus) last = next; // Qt ignores the others here
+        setTabOrder(last, this);
+        // A control alone has no way to say which node it is in, so it gets a box that has.
+        if (!detail::canBeNodeBody(*body)) {
+            box_ = new QWidget;
+            box_->setAttribute(Qt::WA_TranslucentBackground);
+            box_->resize(body->size());
+            body->setParent(box_);
+            body->show();
+        }
+        proxy_ = scene()->addWidget(box_ ? box_ : body);
+        const auto* node = canvas->graph().node(id);
+        setAccessibleName(body->accessibleName().isEmpty() && node ? node->title : body->accessibleName());
     }
     QWidget* widget() const { return body_; }
     void place(const QRectF& body, double zoom, const QRegion& clip) {
@@ -81,13 +102,23 @@ public:
         const QRect box(screen.toPoint(), (body.size() * zoom).toSize());
         if (!clip.intersects(box)) { hide(); return; }
         if (geometry() != box) setGeometry(box);
+        const bool moves = sceneRect() != bounds || proxy_->size() != body.size() || transform().m11() != zoom;
         if (sceneRect() != bounds) setSceneRect(bounds);
         if (proxy_->size() != body.size()) proxy_->resize(body.size());
+        if (box_) body_->setGeometry(box_->rect());
         if (transform().m11() != zoom) setTransform(QTransform::fromScale(zoom, zoom));
         const auto region = clip.intersected(box);
         if (region == QRegion(box)) clearMask();
         else setMask(region.translated(-box.topLeft()));
         show();
+        if (!moves || !QAccessible::isActive()) return;
+        // Qt does not say that what is inside has moved on the screen.
+        auto parts = body_->findChildren<QWidget*>();
+        parts.prepend(body_);
+        for (auto* part : std::as_const(parts)) {
+            QAccessibleEvent event(part, QAccessible::LocationChanged);
+            QAccessible::updateAccessibility(&event);
+        }
     }
     const bool direct;
 protected:
@@ -103,6 +134,7 @@ private:
     Canvas* canvas_;
     QString id_;
     QPointer<QWidget> body_;
+    QWidget* box_ = nullptr;
     QPointer<QGraphicsProxyWidget> proxy_;
 };
 
@@ -260,8 +292,7 @@ struct Canvas::State {
         keyboardSource = {};
     }
     void announce(const QString& text) {
-        QAccessibleAnnouncementEvent event(&q, text);
-        QAccessible::updateAccessibility(&event);
+        detail::speak(q, text);
         q.update();
     }
     void cycleNode(bool backwards) {
@@ -747,6 +778,7 @@ Canvas::Canvas(QWidget* parent) : QFrame(parent), d(std::make_unique<State>(*thi
     setMinimumSize(320, 220);
     setMouseTracking(true);
     setFocusPolicy(Qt::StrongFocus);
+    detail::setAccess(*this, detail::Access::Group);
     setAccessibleName(tr("Workflow editor"));
     setAccessibleDescription(tr("N cycles nodes, P cycles ports. Shift reverses. C chooses an output or connects an input. Escape cancels. Delete removes the selection. F fits the graph."));
     d->controls = new Overlay(this);
