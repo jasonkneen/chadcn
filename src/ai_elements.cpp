@@ -890,6 +890,7 @@ void MessageQueue::insert(int index, const QueuedMessage& message) {
     row->show();
     rows_.insert(index, {message, row, send});
     refresh();
+    emit messagesChanged();
 }
 
 QueuedMessage MessageQueue::take(int index) {
@@ -899,7 +900,14 @@ QueuedMessage MessageQueue::take(int index) {
     list_->removeWidget(row.widget);
     row.widget->deleteLater();
     refresh();
+    emit messagesChanged();
     return row.message;
+}
+
+QList<QueuedMessage> MessageQueue::messages() const {
+    QList<QueuedMessage> out;
+    for (const auto& row : rows_) out.append(row.message);
+    return out;
 }
 
 int MessageQueue::indexOf(const QWidget* row) const {

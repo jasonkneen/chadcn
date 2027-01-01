@@ -802,6 +802,7 @@ public:
     QueuedMessage take(int index = 0);
     [[nodiscard]] int count() const noexcept { return static_cast<int>(rows_.size()); }
     [[nodiscard]] QStringList texts() const;
+    [[nodiscard]] QList<QueuedMessage> messages() const;
 
     /// A paused queue says so and offers to carry on.
     void setPaused(bool paused);
@@ -815,6 +816,8 @@ signals:
     void sendRequested(int index);
     void editRequested(int index);
     void resumeRequested();
+    /// The messages changed, including through a row's own remove button.
+    void messagesChanged();
 
 protected:
     void paintEvent(QPaintEvent* event) override;
