@@ -28,6 +28,7 @@
 #include "focus_ring.hpp"
 #include "kept_colour.hpp"
 #include "glyphs.hpp"
+#include "numbers.hpp"
 #include "scrollbar_style.hpp"
 #include <stdexcept>
 
@@ -1145,7 +1146,7 @@ std::expected<void, ValueError> Chart::setSeries(QList<ChartSeries> series) {
     for (const auto& row : series_) {
         QStringList values;
         for (double value : row.values)
-            values << QString::number(value);
+            values << detail::fullNumber(value);
         descriptions << row.name + ": " + values.join(", ");
     }
     setAccessibleDescription(descriptions.join(". "));
@@ -1264,7 +1265,7 @@ void Chart::paintEvent(QPaintEvent*) {
                 p.drawRoundedRect(QRectF(std::min(zero,zero+length),center-h/2,std::abs(length),h),3,3);
                 p.setPen(colour(*this,Role::Foreground));
                 const int room = width()-int(area.right())-6;
-                const auto number = p.fontMetrics().elidedText(QString::number(value,'g',6),Qt::ElideRight,room);
+                const auto number = p.fontMetrics().elidedText(detail::fullNumber(value),Qt::ElideRight,room);
                 p.drawText(QRectF(area.right()+4,top+j*lane,room,lane),Qt::AlignRight|Qt::AlignVCenter,number);
             }
         }
@@ -1294,7 +1295,7 @@ void Chart::paintEvent(QPaintEvent*) {
             p.setPen(colour(*this, Role::MutedForeground));
             const double value = std::clamp(high - (high - low) * i / 4, low, high) * scale;
             p.drawText(QRectF(0, yy - 9, area.left() - 8, 18), Qt::AlignRight | Qt::AlignVCenter,
-                       QString::number(value, 'g', 3));
+                       detail::shortNumber(value));
         }
         for (qsizetype s = 0; s < series_.size(); ++s) {
             const auto& row = series_[s];
@@ -1402,7 +1403,7 @@ void Chart::mouseMoveEvent(QMouseEvent* event) {
             lines << labels_[index];
         for (const auto& series : series_) {
             if (index < series.values.size())
-                lines << series.name + ": " + QString::number(series.values[index]);
+                lines << series.name + ": " + detail::fullNumber(series.values[index]);
             if (type_ == ChartType::Pie) break;
         }
         tooltip_->setText(lines.join('\n'));

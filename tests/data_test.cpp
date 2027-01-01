@@ -7,11 +7,13 @@
 #include <QCompleter>
 #include <QHeaderView>
 #include <QLabel>
+#include <QLocale>
 #include <QSignalSpy>
 #include <QStandardItemModel>
 #include <QTest>
 
 #include <shadcn/data.hpp>
+#include "../src/numbers.hpp"
 
 using namespace shadcn;
 
@@ -37,6 +39,31 @@ class DataTest : public QObject {
         };
         QVERIFY(hover(50).contains("Alpha"));
         QVERIFY(hover(180).contains("Beta"));
+    }
+
+    void chartNumbersNeverUseExponents() {
+        QCOMPARE(detail::shortNumber(0), "0");
+        QCOMPARE(detail::shortNumber(.25), "0.25");
+        QCOMPARE(detail::shortNumber(999), "999");
+        QCOMPARE(detail::shortNumber(999.7), "1K");
+        QCOMPARE(detail::shortNumber(400000), "400K");
+        QCOMPARE(detail::shortNumber(999999), "1M");
+        QCOMPARE(detail::shortNumber(-1234567), "-1.23M");
+        QCOMPARE(detail::shortNumber(2.5e9), "2.5B");
+        QCOMPARE(detail::shortNumber(3e12), "3T");
+        install(*qApp,Theme::neutral(),MotionPolicy::Reduced);
+        Chart chart;
+        chart.setChartType(ChartType::HorizontalBar);
+        chart.setLabels({"Alpha","Beta"});
+        QVERIFY(chart.setSeries({{"Tokens",{1234567,0.5}}}).has_value());
+        const auto whole=QLocale().toString(1234567);
+        QCOMPARE(chart.accessibleDescription(), "Tokens: "+whole+", 0.5");
+        chart.resize(500,260);
+        chart.show();
+        QTest::qWait(10);
+        QMouseEvent e(QEvent::MouseMove,QPointF(180,50),QPointF(180,50),Qt::NoButton,Qt::NoButton,Qt::NoModifier);
+        QApplication::sendEvent(&chart,&e);
+        QCOMPARE(chart.findChild<QLabel*>()->text(), "Alpha\nTokens: "+whole);
     }
 
     void longFieldLabelsWrapWithoutWideningTheirSiblings() {
